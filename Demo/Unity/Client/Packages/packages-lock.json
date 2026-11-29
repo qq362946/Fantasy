@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "com.fantasy.unity": {
+    "com.fantasy.next.unity": {
       "version": "file:../../../../Packages/Client/Unity",
       "depth": 0,
       "source": "local",

@@ -23,7 +23,6 @@
     </PropertyGroup>
     <ItemGroup>
         <None Include="README.md" Pack="true" PackagePath="\" />
-        <None Include="README.zh-CN.md" Pack="true" PackagePath="\" />
         <None Include="icon.png" Pack="true" PackagePath="\" />
         <None Include="build\Fantasy-Next.DotNet.targets" Pack="true" PackagePath="build;buildTransitive" />
         <None Include="..\DotNet.SourceGenerator\bin\$(Configuration)\netstandard2.0\Fantasy-Next.DotNet.SourceGenerator.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />

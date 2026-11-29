@@ -24,7 +24,6 @@
     </PropertyGroup>
     <ItemGroup>
         <None Include="README.md" Pack="true" PackagePath="\" />
-        <None Include="README.zh-CN.md" Pack="true" PackagePath="\" />
         <None Include="icon.png" Pack="true" PackagePath="\" />
         <!-- 使用方构建时注入 FANTASY，并把配置模板复制到入口项目、Fantasy.jsonc 复制到输出目录 -->
         <None Include="build\Fantasy-Next.Server.targets" Pack="true" PackagePath="build;buildTransitive" />
@@ -59,7 +58,6 @@
       <PackageReference Include="System.CommandLine" Version="3.0.0" />
     </ItemGroup>
     <ItemGroup>
-      <Folder Include="Collections\Dictionary\" />
       <Folder Include="Network\Protocol\KCP\Base\" />
     </ItemGroup>
 </Project>

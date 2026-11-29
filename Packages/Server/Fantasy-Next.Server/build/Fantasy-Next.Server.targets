@@ -18,7 +18,8 @@
     </ItemGroup>
   </Target>
 
-  <Target Name="_FantasyNextServerConfig" BeforeTargets="BeforeBuild" Condition="'$(_FantasyCopyConfig)' == 'true'">
+  <!-- IDE 的设计时构建也会解析引用；命令行可在还原后单独运行 FantasyInitConfig。 -->
+  <Target Name="FantasyInitConfig" BeforeTargets="BeforeBuild;ResolveAssemblyReferences" Condition="'$(_FantasyCopyConfig)' == 'true'">
     <!-- 配置文件：没有才复制，之后归用户自己改。 -->
     <Copy SourceFiles="$(MSBuildThisFileDirectory)Fantasy.jsonc"
           DestinationFolder="$(MSBuildProjectDirectory)"

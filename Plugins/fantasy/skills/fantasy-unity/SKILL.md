@@ -24,11 +24,12 @@ Unity 客户端是框架 .NET 客户端的 Unity 版本，收发消息的写法�
 ```json
 {
   "scopedRegistries": [
-    { "name": "package.openupm.com", "url": "https://package.openupm.com", "scopes": ["com.fantasy.unity"] }
-  ],
-  "dependencies": {
-    "com.fantasy.unity": "1.0.0"
-  }
+    {
+      "name": "package.openupm.com",
+      "url": "https://package.openupm.com",
+      "scopes": ["com.fantasy.next.unity"]
+    }
+  ]
 }
 ```
 
@@ -38,7 +39,7 @@ Unity 客户端是框架 .NET 客户端的 Unity 版本，收发消息的写法�
 
 用到 Fantasy 的代码要放在有 `.asmdef` 的程序集里：
 
-1. 在这个 `.asmdef` 的 **Assembly Definition References** 里加上 `Fantasy-Next.Unity`。这一步可以直接改 `.asmdef` 文件的 `references` 数组。
+1. 在这个 `.asmdef` 的 **Assembly Definition References** 里加上 Fantasy.Next.Unity。这一步可以直接改 `.asmdef` 文件的 `references` 数组。
 2. **打开 Fantasy → 程序集注册，打开这个程序集的开关。这一步要用户在 Unity 编辑器里点**：窗口会写入 `csc.rsp`（`-define:FANTASY`）、`Assets/Fantasy/Resources/FantasySettings.asset` 和防 IL2CPP 裁剪的 `Assets/Fantasy/link.xml`。这三个文件都要提交到版本库，不要手动伪造它们的内容。
 
 卡片是绿色表示已注册；黄色表示还在等编译生成注册代码；已登记但找不到（改名、删除、打包被裁剪）的程序集，`Client.Start()` 时会在 Console 报错，提示回这个窗口检查。

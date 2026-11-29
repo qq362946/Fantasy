@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "com.fantasy.unity": "file:../../../../Packages/Client/Unity",
+    "com.fantasy.next.unity": "file:../../../../Packages/Client/Unity",
     "com.unity.collab-proxy": "2.12.4",
     "com.unity.feature.development": "1.0.1",
     "com.unity.textmeshpro": "3.0.7",

@@ -21,13 +21,13 @@ Fantasy-Next 按运行端分成三个包，按你的项目选一个装上即可�
 1. 在 **Solution Explorer** 中右键要安装的项目，选择 **Manage NuGet Packages**。
 2. 在 NuGet 窗口的搜索框输入 `Fantasy-Next.Server`（客户端输入 `Fantasy-Next.DotNet`）。
 3. 选中搜索结果，在右侧选择版本（默认最新版）。
-4. 点击项目名旁边的 **+** 按钮安装。
+4. 点击项目名旁边的 **+** 按钮安装，在手动编译一下工程或解决方案。
 
 ### 方式二：Visual Studio
 
 1. 在 **解决方案资源管理器** 中右键要安装的项目，选择 **管理 NuGet 程序包**。
 2. 切换到 **浏览** 选项卡，搜索 `Fantasy-Next.Server`（客户端搜索 `Fantasy-Next.DotNet`）。
-3. 选中搜索结果，在右侧选择版本，点击 **安装**。
+3. 选中搜索结果，在右侧选择版本，点击 **安装**，再手动编译一下工程或解决方案。
 
 ### 方式三：VS Code
 
@@ -35,7 +35,7 @@ Fantasy-Next 按运行端分成三个包，按你的项目选一个装上即可�
 
 1. 按 `Ctrl+Shift+P`（macOS 为 `Cmd+Shift+P`），输入并选择 **NuGet: Add NuGet Package...**。
 2. 输入 `Fantasy-Next.Server`（客户端输入 `Fantasy-Next.DotNet`），回车搜索。
-3. 选中包，再选择版本，按提示选择要安装到的项目。
+3. 选中包，再选择版本，按提示选择要安装到的项目，再手动编译一下工程或解决方案。
 
 ### 方式四：命令行
 
@@ -53,9 +53,9 @@ dotnet add package Fantasy-Next.DotNet    # 客户端项目
 包会自动完成以下配置，不需要改 csproj：
 
 - 定义 `FANTASY` 编译符号，并把源码生成器带给直接和间接引用的项目。
-- 服务器入口项目（`OutputType` 为 `Exe`）首次构建时生成 `Fantasy.jsonc`（已存在不覆盖），每次构建同步 `Fantasy.schema.json`，并复制到输出和发布目录。
+- 再手动编译一下工程或解决方案，包会创建 `Fantasy.jsonc` 并同步 `Fantasy.schema.json`。已有的 `Fantasy.jsonc` 会保留，并随构建和发布复制到输出目录。
 
-构建一次服务器项目，项目目录出现 `Fantasy.jsonc` 和 `Fantasy.schema.json` 即安装成功。
+如果要在编译前编辑配置，安装并还原包后，在服务器入口项目目录执行 `dotnet msbuild -t:FantasyInitConfig` 即可生成这两个文件。多目标项目请指定其中一个框架，例如追加 `-p:TargetFramework=net11.0`。
 
 ## Unity 客户端
 
@@ -71,7 +71,7 @@ Unity 包通过 [OpenUPM](https://openupm.com/packages/com.fantasy.unity/) 发�
    |------|-----|
    | Name | `package.openupm.com` |
    | URL | `https://package.openupm.com` |
-   | Scope(s) | `com.fantasy.unity` |
+   | Scope(s) | `com.fantasy.next.unity` |
 
    点击 **Save**（或 **Apply**）保存。
 
@@ -79,7 +79,7 @@ Unity 包通过 [OpenUPM](https://openupm.com/packages/com.fantasy.unity/) 发�
 
    打开 **Window → Package Manager**，点击左上角的 **+**，选择 **Add package by name...**：
 
-   - **Name** 填 `com.fantasy.unity`
+   - **Name** 填 `com.fantasy.next.unity`
    - **Version** 填版本号（例如 `1.0.0`），留空则安装最新版
 
    点击 **Add**。
@@ -98,12 +98,9 @@ Unity 包通过 [OpenUPM](https://openupm.com/packages/com.fantasy.unity/) 发�
     {
       "name": "package.openupm.com",
       "url": "https://package.openupm.com",
-      "scopes": ["com.fantasy.unity"]
+      "scopes": ["com.fantasy.next.unity"]
     }
-  ],
-  "dependencies": {
-    "com.fantasy.unity": "1.0.0"
-  }
+  ]
 }
 ```
 
@@ -111,7 +108,7 @@ Unity 包通过 [OpenUPM](https://openupm.com/packages/com.fantasy.unity/) 发�
 
 ### 安装后：注册程序集
 
-1. 在需要使用 Fantasy 的程序集的 **Assembly Definition References** 里加上 `Fantasy-Next.Unity`。
+1. 在需要使用 Fantasy 的程序集的 **Assembly Definition References** 里加上 `Fantasy.Next.Unity`。
 2. 打开 **Fantasy → 程序集注册**，打开该程序集的开关。窗口会写入 `csc.rsp`（`-define:FANTASY`）、`Assets/Fantasy/Resources/FantasySettings.asset` 和防 IL2CPP 裁剪的 `Assets/Fantasy/link.xml`，这三个文件都要提交到版本库。
 
 ## 升级
