@@ -21,7 +21,7 @@ internal sealed class InnerPacketParser(Scene scene) : IMessageParser
     private NetworkPackStream _packStream;
     private ParserState _state = ParserState.Head;
     
-    private readonly byte[] _rentHeadBuff = ArrayPool<byte>.Shared.Rent(Packet.PacketHeadLength);
+    private readonly byte[] _rentHeadBuff = ArrayPool<byte>.Shared.Rent(Packet.InnerPacketHeadLength);
     
     public void Dispose()
     {
@@ -58,25 +58,25 @@ internal sealed class InnerPacketParser(Scene scene) : IMessageParser
                 {
                     ReadOnlySpan<byte> header;
 
-                    if (_headOffset == 0 && buffer.Length >= Packet.PacketHeadLength)
+                    if (_headOffset == 0 && buffer.Length >= Packet.InnerPacketHeadLength)
                     {
                         // 完整包头直接解析，不复制到包头缓存。
-                        header = buffer.Span.Slice(0, Packet.PacketHeadLength);
-                        buffer = buffer.Slice(Packet.PacketHeadLength);
+                        header = buffer.Span.Slice(0, Packet.InnerPacketHeadLength);
+                        buffer = buffer.Slice(Packet.InnerPacketHeadLength);
                     }
                     else
                     {
-                        var count = Math.Min(buffer.Length, Packet.PacketHeadLength - _headOffset);
+                        var count = Math.Min(buffer.Length, Packet.InnerPacketHeadLength - _headOffset);
                         buffer.Span.Slice(0, count).CopyTo(_rentHeadBuff.AsSpan(_headOffset, count));
                         buffer = buffer.Slice(count);
                         _headOffset += count;
 
-                        if (_headOffset < Packet.PacketHeadLength)
+                        if (_headOffset < Packet.InnerPacketHeadLength)
                         {
                             return false;
                         }
 
-                        header = _rentHeadBuff.AsSpan(0, Packet.PacketHeadLength);
+                        header = _rentHeadBuff.AsSpan(0, Packet.InnerPacketHeadLength);
                         _headOffset = 0;
                     }
                     
@@ -89,7 +89,7 @@ internal sealed class InnerPacketParser(Scene scene) : IMessageParser
                     }
                     
                     _packStream = NetworkBufferPool.Rent(NetworkStreamSource.UnPack);
-                    _packStream.ParseHeader(header);
+                    _packStream.ParseInnerHeader(header);
                     
                     if (_bodySize <= 0)
                     {
@@ -151,7 +151,7 @@ internal sealed class InnerPacketParser(Scene scene) : IMessageParser
     public NetworkPackStream Pack(ref uint rpcId, ref UInt128 peerId, Type messageType, IMessage message)
     {
         var opCode = message.OpCode();
-        var packStream = NetworkBufferPool.Rent(NetworkStreamSource.Pack, Packet.PacketHeadLength);
+        var packStream = NetworkBufferPool.Rent(NetworkStreamSource.Pack, Packet.InnerPacketHeadLength);
 
         try
         {
@@ -166,7 +166,7 @@ internal sealed class InnerPacketParser(Scene scene) : IMessageParser
             }
             
             var memoryStreamLength = (int)packStream.Position;
-            var packetBodyCount = memoryStreamLength - Packet.PacketHeadLength;
+            var packetBodyCount = memoryStreamLength - Packet.InnerPacketHeadLength;
             
             if (packetBodyCount == 0)
             {

@@ -40,7 +40,13 @@ internal struct Packet
     public const int PeerIdLocation = PacketLength + ProtocolCodeLength + RpcIdLength;
     
     /// <summary>
-    /// 消息头长度（消息体长度在消息头占用的长度 + 协议编号在消息头占用的长度 + RPCId长度 + PeerId长度）
+    /// 外网消息头长度（消息体长度在消息头占用的长度 + 协议编号在消息头占用的长度 + RPCId长度）。
+    /// 客户端和服务器之间的包头不带 PeerId。
     /// </summary>
-    public const int PacketHeadLength = PacketLength + ProtocolCodeLength + RpcIdLength + PeerIdLength;
+    public const int OuterPacketHeadLength = PacketLength + ProtocolCodeLength + RpcIdLength;
+
+    /// <summary>
+    /// 内网消息头长度（外网消息头 + PeerId长度）。前面的字段和外网消息头的位置完全一致。
+    /// </summary>
+    public const int InnerPacketHeadLength = OuterPacketHeadLength + PeerIdLength;
 }

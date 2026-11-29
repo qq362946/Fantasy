@@ -296,7 +296,7 @@ public sealed class RoamingContext : IEntity
             {
                 var peerId = route.TerminusPeerId;
                 var forwardRpcId = rpcId == 0 ? 0 : scene.PeerMessenger.AddForward(session, rpcId, opCode, peerId);
-                scene.PeerMessenger.Post(peerId, RoamingPacket.Repack(parsed, forwardRpcId, peerId));
+                scene.PeerMessenger.Post(peerId, RoamingPacket.RepackInner(parsed, forwardRpcId, peerId));
                 return;
             }
             case RoamingRouteState.Migrating:
@@ -310,7 +310,7 @@ public sealed class RoamingContext : IEntity
 
                 // 目标地址要等迁移结束才知道，放行时再填。
                 var forwardRpcId = rpcId == 0 ? 0 : scene.PeerMessenger.AddForward(session, rpcId, opCode, route.TerminusPeerId);
-                route.Pending.Add(RoamingPacket.Repack(parsed, forwardRpcId, 0));
+                route.Pending.Add(RoamingPacket.RepackInner(parsed, forwardRpcId, 0));
                 return;
             }
             case RoamingRouteState.Broken:
@@ -331,7 +331,7 @@ public sealed class RoamingContext : IEntity
     /// </summary>
     internal void ForwardToClient(NetworkPackStream parsed)
     {
-        Session?.Send(RoamingPacket.Repack(parsed, 0, 0));
+        Session?.Send(RoamingPacket.RepackOuter(parsed, 0));
     }
 
     /// <summary>

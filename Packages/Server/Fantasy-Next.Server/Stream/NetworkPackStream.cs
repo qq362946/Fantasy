@@ -72,15 +72,31 @@ namespace Fantasy.Stream
 
             base.Write(buffer.Span);
         }
-
+        
         /// <summary>
-        /// 从完整包头中按小端序读取协议编号、RPC 编号和地址，不改变流的内容或位置。
+        /// 从完整的外网包头中按小端序读取协议编号和 RPC 编号，不改变流的内容或位置。
+        /// 外网包头不带 PeerId，PeerId 保持为 0。
         /// </summary>
-        internal void ParseHeader(ReadOnlySpan<byte> header)
+        internal void ParseOuterHeader(ReadOnlySpan<byte> header)
         {
-            if (header.Length < Packet.PacketHeadLength)
+            if (header.Length < Packet.OuterPacketHeadLength)
             {
-                throw new ArgumentException($"The packet header must contain at least {Packet.PacketHeadLength} bytes.", nameof(header));
+                throw new ArgumentException($"The packet header must contain at least {Packet.OuterPacketHeadLength} bytes.", nameof(header));
+            }
+
+            ProtocolCode = BinaryPrimitives.ReadUInt32LittleEndian(header.Slice(Packet.PacketLength, Packet.ProtocolCodeLength));
+            RpcId = BinaryPrimitives.ReadUInt32LittleEndian(header.Slice(Packet.RpcIdLocation, Packet.RpcIdLength));
+            PeerId = 0;
+        }
+        
+        /// <summary>
+        /// 从完整的内网包头中按小端序读取协议编号、RPC 编号和地址，不改变流的内容或位置。
+        /// </summary>
+        internal void ParseInnerHeader(ReadOnlySpan<byte> header)
+        {
+            if (header.Length < Packet.InnerPacketHeadLength)
+            {
+                throw new ArgumentException($"The packet header must contain at least {Packet.InnerPacketHeadLength} bytes.", nameof(header));
             }
 
             ProtocolCode = BinaryPrimitives.ReadUInt32LittleEndian(header.Slice(Packet.PacketLength, Packet.ProtocolCodeLength));
@@ -95,10 +111,10 @@ namespace Fantasy.Stream
         internal void ToUnpacked()
         {
             var end = Position;
-            ParseHeader(GetBuffer().AsSpan(0, Packet.PacketHeadLength));
+            ParseInnerHeader(GetBuffer().AsSpan(0, Packet.InnerPacketHeadLength));
             // 空包体时 Length 可能还没到包头末尾，SetLength 扩长会清零扩出的部分，所以先读包头再设长度。
             SetLength(end);
-            Position = Packet.PacketHeadLength;
+            Position = Packet.InnerPacketHeadLength;
             Source = NetworkStreamSource.UnPack;
         }
 

@@ -122,9 +122,9 @@ internal sealed class KCPServerNetworkChannel : INetworkChannel
                 return;
             }
 
-            // 使用减法，避免 MaxMessageSize + PacketHeadLength 整数溢出。
-            if (peekSize < Packet.PacketHeadLength ||
-                peekSize - Packet.PacketHeadLength > Config.Network.MaxMessageSize)
+            // 使用减法，避免 MaxMessageSize + OuterPacketHeadLength 整数溢出。
+            if (peekSize < Packet.OuterPacketHeadLength ||
+                peekSize - Packet.OuterPacketHeadLength > Config.Network.MaxMessageSize)
             {
                 Dispose();
                 return;

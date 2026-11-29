@@ -21,7 +21,7 @@ internal sealed class OuterPacketParser(Scene scene) : IMessageParser
     private NetworkPackStream _packStream;
     private ParserState _state = ParserState.Head;
     
-    private readonly byte[] _rentHeadBuff = ArrayPool<byte>.Shared.Rent(Packet.PacketHeadLength);
+    private readonly byte[] _rentHeadBuff = ArrayPool<byte>.Shared.Rent(Packet.OuterPacketHeadLength);
 
     /// <summary>
     /// 从本次接收的有效数据中解析一条消息，buffer 返回尚未消费的部分。
@@ -39,25 +39,25 @@ internal sealed class OuterPacketParser(Scene scene) : IMessageParser
                 {
                     ReadOnlySpan<byte> header;
 
-                    if (_headOffset == 0 && buffer.Length >= Packet.PacketHeadLength)
+                    if (_headOffset == 0 && buffer.Length >= Packet.OuterPacketHeadLength)
                     {
                         // 完整包头直接解析，不复制到包头缓存。
-                        header = buffer.Span.Slice(0, Packet.PacketHeadLength);
-                        buffer = buffer.Slice(Packet.PacketHeadLength);
+                        header = buffer.Span.Slice(0, Packet.OuterPacketHeadLength);
+                        buffer = buffer.Slice(Packet.OuterPacketHeadLength);
                     }
                     else
                     {
-                        var count = Math.Min(buffer.Length, Packet.PacketHeadLength - _headOffset);
+                        var count = Math.Min(buffer.Length, Packet.OuterPacketHeadLength - _headOffset);
                         buffer.Span.Slice(0, count).CopyTo(_rentHeadBuff.AsSpan(_headOffset, count));
                         buffer = buffer.Slice(count);
                         _headOffset += count;
 
-                        if (_headOffset < Packet.PacketHeadLength)
+                        if (_headOffset < Packet.OuterPacketHeadLength)
                         {
                             return false;
                         }
 
-                        header = _rentHeadBuff.AsSpan(0, Packet.PacketHeadLength);
+                        header = _rentHeadBuff.AsSpan(0, Packet.OuterPacketHeadLength);
                         _headOffset = 0;
                     }
 
@@ -70,7 +70,7 @@ internal sealed class OuterPacketParser(Scene scene) : IMessageParser
                     }
 
                     _packStream = NetworkBufferPool.Rent(NetworkStreamSource.UnPack);
-                    _packStream.ParseHeader(header);
+                    _packStream.ParseOuterHeader(header);
 
                     if (_bodySize <= 0)
                     {
@@ -132,14 +132,14 @@ internal sealed class OuterPacketParser(Scene scene) : IMessageParser
     public NetworkPackStream Pack(ref uint rpcId, ref UInt128 peerId, Type messageType, IMessage message)
     {
         var opCode = message.OpCode();
-        var packStream = NetworkBufferPool.Rent(NetworkStreamSource.Pack, Packet.PacketHeadLength);
+        var packStream = NetworkBufferPool.Rent(NetworkStreamSource.Pack, Packet.OuterPacketHeadLength);
 
         try
         {
             _scene.ProtoBufSerialize.Serialize(messageType, message, packStream);
 
             var memoryStreamLength = (int)packStream.Position;
-            var packetBodyCount = memoryStreamLength - Packet.PacketHeadLength;
+            var packetBodyCount = memoryStreamLength - Packet.OuterPacketHeadLength;
 
             if (packetBodyCount == 0)
             {
@@ -159,7 +159,6 @@ internal sealed class OuterPacketParser(Scene scene) : IMessageParser
             Unsafe.WriteUnaligned(ref bufferRef, packetBodyCount);
             Unsafe.WriteUnaligned(ref Unsafe.Add(ref bufferRef, Packet.PacketLength), opCode);
             Unsafe.WriteUnaligned(ref Unsafe.Add(ref bufferRef, Packet.RpcIdLocation), rpcId);
-            Unsafe.WriteUnaligned(ref Unsafe.Add(ref bufferRef, Packet.PeerIdLocation), peerId);
         }
         catch
         {

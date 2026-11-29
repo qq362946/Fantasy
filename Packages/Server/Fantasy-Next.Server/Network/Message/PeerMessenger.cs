@@ -152,7 +152,7 @@ public sealed class PeerMessenger(Scene scene)
 
         if (!origin.IsDisposed)
         {
-            origin.Send(RoamingPacket.Repack(response, pending.OriginRpcId, 0));
+            origin.Send(RoamingPacket.RepackOuter(response, pending.OriginRpcId));
         }
     }
 

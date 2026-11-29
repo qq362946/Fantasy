@@ -17,11 +17,6 @@ internal struct Packet
     public const int ProtocolCodeLength = sizeof(uint);
     
     /// <summary>
-    /// PeerId长度
-    /// </summary>
-    public const int PeerIdLength = 16;
-    
-    /// <summary>
     /// RpcId在消息头占用的长度
     /// </summary>
     public const int RpcIdLength = sizeof(uint);
@@ -32,7 +27,7 @@ internal struct Packet
     public const int RpcIdLocation = PacketLength + ProtocolCodeLength;
     
     /// <summary>
-    /// 消息头长度（消息体长度在消息头占用的长度 + 协议编号在消息头占用的长度 + RPCId长度 + PeerId长度）
+    /// 消息头长度（消息体长度在消息头占用的长度 + 协议编号在消息头占用的长度 + RPCId长度）。
     /// </summary>
-    public const int PacketHeadLength = PacketLength + ProtocolCodeLength + RpcIdLength + PeerIdLength;
+    public const int PacketHeadLength = PacketLength + ProtocolCodeLength + RpcIdLength;
 }
