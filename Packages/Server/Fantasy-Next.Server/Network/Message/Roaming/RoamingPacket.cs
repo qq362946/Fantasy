@@ -1,0 +1,54 @@
+using System.Buffers.Binary;
+using Fantasy.Network.Message;
+using Fantasy.Stream;
+
+namespace Fantasy.Network;
+
+/// <summary>
+/// 漫游转发用到的包级操作：不反序列化消息体，只重写包头。
+/// </summary>
+internal static class RoamingPacket
+{
+    /// <summary>
+    /// 把一个已解析的包重新打成可发送的包：消息体原样复制，包头里的 rpcId 和 PeerId 换成新的。
+    /// 不接管 parsed 的所有权。
+    /// </summary>
+    public static NetworkPackStream Repack(NetworkPackStream parsed, uint rpcId, UInt128 peerId)
+    {
+        var bodyLength = (int)(parsed.Length - parsed.Position);
+        var packed = NetworkBufferPool.Rent(NetworkStreamSource.Pack, Packet.PacketHeadLength);
+
+        if (bodyLength > 0)
+        {
+            packed.Write(parsed.GetBuffer(), (int)parsed.Position, bodyLength);
+        }
+        else if (packed.Capacity < Packet.PacketHeadLength)
+        {
+            packed.Capacity = Packet.PacketHeadLength;
+        }
+
+        var header = packed.GetBuffer().AsSpan(0, Packet.PacketHeadLength);
+        // 空包体用 -1 表示，和打包器的约定一致。
+        BinaryPrimitives.WriteInt32LittleEndian(header, bodyLength == 0 ? -1 : bodyLength);
+        BinaryPrimitives.WriteUInt32LittleEndian(header.Slice(Packet.PacketLength), parsed.ProtocolCode);
+        BinaryPrimitives.WriteUInt32LittleEndian(header.Slice(Packet.RpcIdLocation), rpcId);
+        BinaryPrimitives.WriteUInt128LittleEndian(header.Slice(Packet.PeerIdLocation), peerId);
+        return packed;
+    }
+
+    /// <summary>
+    /// 读取一个已打好的包的 rpcId。
+    /// </summary>
+    public static uint GetRpcId(NetworkPackStream packed)
+    {
+        return BinaryPrimitives.ReadUInt32LittleEndian(packed.GetBuffer().AsSpan(Packet.RpcIdLocation, Packet.RpcIdLength));
+    }
+
+    /// <summary>
+    /// 改写一个已打好的包的目标 PeerId。
+    /// </summary>
+    public static void SetPeerId(NetworkPackStream packed, UInt128 peerId)
+    {
+        BinaryPrimitives.WriteUInt128LittleEndian(packed.GetBuffer().AsSpan(Packet.PeerIdLocation, Packet.PeerIdLength), peerId);
+    }
+}

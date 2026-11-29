@@ -1,0 +1,305 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Fantasy.ProtocolEditor.ViewModels"
+        xmlns:services="using:Fantasy.ProtocolEditor.Services"
+        xmlns:ae="using:AvaloniaEdit"
+        xmlns:local="using:Fantasy.ProtocolEditor"
+        x:Class="Fantasy.ProtocolEditor.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Icon="/Assets/app-icon.png"
+        Width="1280" Height="820" MinWidth="960" MinHeight="600">
+
+    <Grid RowDefinitions="*,Auto">
+        <Grid ColumnDefinitions="48,300,4,*">
+
+            <!-- 活动栏 -->
+            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0">
+                <DockPanel Margin="0,6,0,8">
+                    <Button DockPanel.Dock="Bottom" Classes="icon" HorizontalAlignment="Center" Padding="8" ToolTip.Tip="关于" Click="OnAboutClick">
+                        <PathIcon Width="20" Height="20" Data="{StaticResource IconInfo}" />
+                    </Button>
+                    <StackPanel>
+                    <RadioButton Classes="activity" GroupName="page" IsChecked="{Binding ShowExplorer}" ToolTip.Tip="协议文件">
+                        <PathIcon Data="{StaticResource IconFiles}" />
+                    </RadioButton>
+                    <RadioButton Classes="activity" GroupName="page" IsChecked="{Binding ShowExport}" ToolTip.Tip="导出">
+                        <PathIcon Data="{StaticResource IconExport}" />
+                    </RadioButton>
+                    <RadioButton Classes="activity" GroupName="page" IsChecked="{Binding ShowRoaming}" ToolTip.Tip="RoamingType">
+                        <PathIcon Data="{StaticResource IconRoaming}" />
+                    </RadioButton>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- 侧边栏 -->
+            <Border Grid.Column="1" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0">
+                <Panel>
+                    <!-- 协议文件 -->
+                    <DockPanel IsVisible="{Binding ShowExplorer}">
+                        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="16,14,8,10">
+                            <StackPanel Spacing="2">
+                                <TextBlock Classes="header" Text="协议工作区" />
+                                <TextBlock Classes="title" Text="{Binding WorkspaceName}" ToolTip.Tip="{Binding Workspace}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
+                                <Button Classes="icon" ToolTip.Tip="新建协议文件 (Ctrl+N)" IsEnabled="{Binding HasWorkspace}"
+                                        Command="{Binding NewFileCommand}" CommandParameter="{Binding SelectedNode}">
+                                    <PathIcon Data="{StaticResource IconPlus}" />
+                                </Button>
+                                <Button Classes="icon" ToolTip.Tip="刷新" IsEnabled="{Binding HasWorkspace}" Command="{Binding RefreshCommand}">
+                                    <PathIcon Data="{StaticResource IconRefresh}" />
+                                </Button>
+                                <Button Classes="icon" ToolTip.Tip="打开工作区 (Ctrl+O)" Command="{Binding OpenWorkspaceCommand}">
+                                    <PathIcon Data="{StaticResource IconFolderOpen}" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                        <Button DockPanel.Dock="Top" Classes="add" Margin="16,8" IsVisible="{Binding !HasWorkspace}"
+                                Content="打开协议工作区" Command="{Binding OpenWorkspaceCommand}" />
+                        <TreeView ItemsSource="{Binding Files}" SelectedItem="{Binding SelectedNode}">
+                            <TreeView.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="新建协议文件" Command="{Binding NewFileCommand}" CommandParameter="{Binding SelectedNode}" />
+                                    <MenuItem Header="重命名" Command="{Binding RenameCommand}" CommandParameter="{Binding SelectedNode}" />
+                                    <MenuItem Header="删除" Command="{Binding DeleteCommand}" CommandParameter="{Binding SelectedNode}" />
+                                    <Separator />
+                                    <MenuItem Header="在文件管理器中显示" Command="{Binding RevealCommand}" CommandParameter="{Binding SelectedNode}" />
+                                </ContextMenu>
+                            </TreeView.ContextMenu>
+                            <TreeView.ItemTemplate>
+                                <TreeDataTemplate DataType="vm:FileNode" ItemsSource="{Binding Children}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <PathIcon Width="15" Height="15" Data="{StaticResource IconFolder}" Foreground="{StaticResource FolderBrush}" IsVisible="{Binding IsFolder}" />
+                                        <PathIcon Width="14" Height="14" Data="{StaticResource IconFile}" Foreground="{StaticResource FileBrush}" IsVisible="{Binding !IsFolder}" />
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </TreeDataTemplate>
+                            </TreeView.ItemTemplate>
+                        </TreeView>
+                    </DockPanel>
+
+                    <!-- 导出 -->
+                    <DockPanel IsVisible="{Binding ShowExport}">
+                        <StackPanel DockPanel.Dock="Top" Margin="16,14,16,10" Spacing="2">
+                            <TextBlock Classes="header" Text="导出" />
+                            <TextBlock Classes="title" Text="输出目标" />
+                        </StackPanel>
+                        <StackPanel DockPanel.Dock="Bottom" Margin="16,10,16,16" Spacing="8">
+                            <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsExporting}" Height="3" MinHeight="3" />
+                            <Button Classes="accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="0,9"
+                                    IsEnabled="{Binding !IsExporting}" Command="{Binding ExportCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconExport}" />
+                                    <TextBlock Text="导出协议  (F5)" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <ScrollViewer>
+                            <StackPanel Margin="16,0" Spacing="10">
+                                <ItemsControl ItemsSource="{Binding Targets}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="vm:ExportTarget">
+                                            <Border Classes="card">
+                                                <Grid ColumnDefinitions="*,6,*,Auto" RowDefinitions="Auto,8,Auto">
+                                                    <ComboBox ItemsSource="{x:Static vm:ExportTarget.Destinations}" SelectedIndex="{Binding DestinationIndex}" HorizontalAlignment="Stretch" />
+                                                    <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" SelectedItem="{Binding Language}"
+                                                              ItemsSource="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).Languages}" />
+                                                    <Button Grid.Column="3" Classes="icon danger" Margin="4,0,0,0" ToolTip.Tip="移除"
+                                                            Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RemoveTargetCommand}" CommandParameter="{Binding}">
+                                                        <PathIcon Data="{StaticResource IconDelete}" />
+                                                    </Button>
+                                                    <TextBox Grid.Row="2" Grid.ColumnSpan="3" Text="{Binding Directory}" PlaceholderText="输出目录（相对工作区）" />
+                                                    <Button Grid.Row="2" Grid.Column="3" Classes="icon" Margin="4,0,0,0" ToolTip.Tip="选择目录"
+                                                            Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).BrowseTargetCommand}" CommandParameter="{Binding}">
+                                                        <PathIcon Data="{StaticResource IconFolderOpen}" />
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button Classes="add" Command="{Binding AddTargetCommand}" IsEnabled="{Binding HasWorkspace}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <PathIcon Width="12" Height="12" Data="{StaticResource IconPlus}" />
+                                        <TextBlock Text="添加输出目标" />
+                                    </StackPanel>
+                                </Button>
+                                <TextBlock Classes="dim" FontSize="12" Margin="2,4,2,0"
+                                           Text="客户端导出 Outer 协议和发送扩展方法；服务端额外导出 Inner 协议和 RoamingType。设置保存在工作区的 ProtocolEditor.json。" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </DockPanel>
+
+                    <!-- RoamingType -->
+                    <DockPanel IsVisible="{Binding ShowRoaming}">
+                        <StackPanel DockPanel.Dock="Top" Margin="16,14,16,10" Spacing="2">
+                            <TextBlock Classes="header" Text="ROAMINGTYPE.CONF" />
+                            <TextBlock Classes="title" Text="漫游类型" />
+                        </StackPanel>
+                        <StackPanel DockPanel.Dock="Bottom" Margin="16,10,16,16" Spacing="8">
+                            <TextBlock Foreground="{StaticResource ErrorBrush}" TextWrapping="Wrap" Text="{Binding RoamingError}"
+                                       IsVisible="{Binding RoamingError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <Grid ColumnDefinitions="*,8,*">
+                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="重新加载"
+                                        IsEnabled="{Binding HasWorkspace}" Command="{Binding ReloadRoamingCommand}" />
+                                <Button Grid.Column="2" Classes="accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="保存"
+                                        IsEnabled="{Binding HasWorkspace}" Command="{Binding SaveRoamingCommand}" />
+                            </Grid>
+                        </StackPanel>
+                        <ScrollViewer>
+                            <StackPanel Margin="16,0" Spacing="8">
+                                <Grid ColumnDefinitions="*,6,88,30" Margin="2,0">
+                                    <TextBlock Classes="header" Text="NAME" />
+                                    <TextBlock Grid.Column="2" Classes="header" Text="VALUE" />
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding RoamingTypes}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="vm:RoamingEntry">
+                                            <Grid ColumnDefinitions="*,6,88,30">
+                                                <TextBox Text="{Binding Name}" />
+                                                <NumericUpDown Grid.Column="2" Value="{Binding Value}" FormatString="0" Increment="1" ShowButtonSpinner="False" />
+                                                <Button Grid.Column="3" Classes="icon danger" HorizontalAlignment="Right" ToolTip.Tip="移除"
+                                                        Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RemoveRoamingCommand}" CommandParameter="{Binding}">
+                                                    <PathIcon Data="{StaticResource IconDelete}" />
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button Classes="add" Command="{Binding AddRoamingCommand}" IsEnabled="{Binding HasWorkspace}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <PathIcon Width="12" Height="12" Data="{StaticResource IconPlus}" />
+                                        <TextBlock Text="添加漫游类型" />
+                                    </StackPanel>
+                                </Button>
+                                <TextBlock Classes="dim" FontSize="12" Margin="2,4,2,0"
+                                           Text="value 必须大于 10000，10000 及以下由框架保留。只导出到服务端。" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Panel>
+            </Border>
+
+            <GridSplitter Grid.Column="2" ResizeDirection="Columns" />
+
+            <!-- 编辑区 + 底部面板 -->
+            <Grid Grid.Column="3" RowDefinitions="Auto,*,4,210">
+                <ListBox Classes="tabs" ItemsSource="{Binding Tabs}" SelectedItem="{Binding ActiveTab}" IsVisible="{Binding HasTabs}">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="vm:EditorTab">
+                            <StackPanel Orientation="Horizontal" Spacing="7" ToolTip.Tip="{Binding Path}">
+                                <PathIcon Width="13" Height="13" Data="{StaticResource IconFile}" Foreground="{StaticResource FileBrush}" />
+                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                <Panel Width="22" Height="22">
+                                    <Ellipse Width="7" Height="7" Fill="{StaticResource TextBrush}" IsVisible="{Binding IsModified}" />
+                                    <Button Classes="icon" Padding="4" Opacity="{Binding IsModified, Converter={x:Static BoolConverters.Not}}" ToolTip.Tip="关闭 (Ctrl+W)"
+                                            Command="{Binding $parent[ListBox].((vm:MainWindowViewModel)DataContext).CloseTabCommand}" CommandParameter="{Binding}">
+                                        <PathIcon Width="10" Height="10" Data="{StaticResource IconClose}" />
+                                    </Button>
+                                </Panel>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <Panel Grid.Row="1">
+                    <ae:TextEditor x:Name="Editor" IsVisible="{Binding HasTabs}" ShowLineNumbers="True"
+                                   FontFamily="JetBrains Mono, Cascadia Code, Consolas, Menlo, monospace" FontSize="14"
+                                   Background="{StaticResource EditorBrush}" Foreground="#BCBEC4" LineNumbersForeground="#4B5059"
+                                   HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" />
+                    <StackPanel IsVisible="{Binding !HasTabs}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14">
+                        <Image Source="/Assets/app-icon.png" Width="88" Height="88" />
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{x:Static local:App.ProductName}" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                            <TextBlock Classes="dim" HorizontalAlignment="Center" Text="{x:Static local:App.Version}" />
+                        </StackPanel>
+                        <TextBlock Classes="dim" HorizontalAlignment="Center" Text="在左侧选择协议文件开始编辑" IsVisible="{Binding HasWorkspace}" />
+                        <Button Classes="accent" HorizontalAlignment="Center" Padding="20,8" Content="打开协议工作区"
+                                IsVisible="{Binding !HasWorkspace}" Command="{Binding OpenWorkspaceCommand}" />
+                        <Grid ColumnDefinitions="Auto,24,Auto" RowDefinitions="Auto,6,Auto,6,Auto,6,Auto,6,Auto" HorizontalAlignment="Center" Margin="0,12,0,0" Opacity="0.7">
+                            <TextBlock Classes="dim" Text="保存" />                  <TextBlock Grid.Column="2" Text="Ctrl + S" />
+                            <TextBlock Grid.Row="2" Classes="dim" Text="新建协议文件" />  <TextBlock Grid.Row="2" Grid.Column="2" Text="Ctrl + N" />
+                            <TextBlock Grid.Row="4" Classes="dim" Text="查找 / 替换" />   <TextBlock Grid.Row="4" Grid.Column="2" Text="Ctrl + F / Ctrl + H" />
+                            <TextBlock Grid.Row="6" Classes="dim" Text="打开工作区" />    <TextBlock Grid.Row="6" Grid.Column="2" Text="Ctrl + O" />
+                            <TextBlock Grid.Row="8" Classes="dim" Text="导出协议" />      <TextBlock Grid.Row="8" Grid.Column="2" Text="F5" />
+                        </Grid>
+                    </StackPanel>
+                </Panel>
+
+                <GridSplitter Grid.Row="2" ResizeDirection="Rows" Background="{StaticResource LineBrush}" Height="1" VerticalAlignment="Top" MinHeight="1" />
+
+                <Border Grid.Row="2" Grid.RowSpan="2" Margin="0,1,0,0" Background="{StaticResource PanelBrush}">
+                    <Panel>
+                        <TabControl Classes="bottom" SelectedIndex="{Binding BottomTab}" Padding="0">
+                            <TabItem>
+                                <TabItem.Header>
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="问题" VerticalAlignment="Center" />
+                                        <Border Background="{StaticResource ErrorBrush}" CornerRadius="8" Padding="6,0" IsVisible="{Binding HasProblems}">
+                                            <TextBlock Text="{Binding ProblemCount}" FontSize="11" Foreground="White" />
+                                        </Border>
+                                    </StackPanel>
+                                </TabItem.Header>
+                                <Panel>
+                                    <ListBox x:Name="ProblemList" Classes="problems" ItemsSource="{Binding Problems}">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate DataType="services:Diagnostic">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <PathIcon Width="13" Height="13" Data="{StaticResource IconError}" Foreground="{StaticResource ErrorBrush}" />
+                                                    <TextBlock Text="{Binding Message}" />
+                                                    <TextBlock Classes="dim" Text="{Binding Location}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                    <TextBlock Classes="dim" Margin="16,10" Text="当前文件没有发现问题" IsVisible="{Binding !HasProblems}" />
+                                </Panel>
+                            </TabItem>
+                            <TabItem Header="输出">
+                                <TextBox x:Name="OutputBox" Text="{Binding Output}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                                         Background="Transparent" BorderThickness="0" CornerRadius="0" Padding="14,6"
+                                         FontFamily="JetBrains Mono, Cascadia Code, Consolas, Menlo, monospace" FontSize="12" />
+                            </TabItem>
+                        </TabControl>
+                        <Button Classes="icon" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,10,0" ToolTip.Tip="清空输出"
+                                Command="{Binding ClearOutputCommand}">
+                            <PathIcon Data="{StaticResource IconDelete}" />
+                        </Button>
+                    </Panel>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- 状态栏 -->
+        <Border Grid.Row="1" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Height="26">
+            <Grid ColumnDefinitions="*,Auto,Auto" Margin="12,0">
+                <TextBlock Classes="dim" FontSize="12" Text="{Binding Workspace}" TextWrapping="NoWrap" TextTrimming="LeadingCharacterEllipsis" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" Margin="16,0" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding HasProblems}">
+                        <PathIcon Width="12" Height="12" Data="{StaticResource IconError}" Foreground="{StaticResource ErrorBrush}" />
+                        <TextBlock FontSize="12" Text="{Binding ProblemCount}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding HasTabs}">
+                        <PathIcon Width="12" Height="12" Data="{StaticResource IconCheck}" Foreground="{StaticResource SuccessBrush}" IsVisible="{Binding !HasProblems}" />
+                    </StackPanel>
+                    <TextBlock FontSize="12" Foreground="{StaticResource AccentBrush}" Text="正在导出…" IsVisible="{Binding IsExporting}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center" IsVisible="{Binding HasTabs}">
+                    <TextBlock Classes="dim" FontSize="12" Text="{Binding CaretText}" />
+                    <TextBlock Classes="dim" FontSize="12" Text="UTF-8" />
+                    <TextBlock Classes="dim" FontSize="12" Text="Protobuf" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

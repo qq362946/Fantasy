@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+        Fantasy.Unity 专用的 Source Generator。
+        文件夹名以 ~ 结尾，Unity 会忽略它，不会把这里的源码当成脚本编译。
+
+        打包成 DLL：在这个文件夹里执行
+            dotnet build -c Release
+        编译好的 Fantasy-Next.Unity.SourceGenerator.dll 会自动拷到 ../RoslynAnalyzers/，
+        旁边的 .meta 已经打好了 RoslynAnalyzer 标签，Unity 会把它当生成器加载。
+
+        Unity 2022.3 的编译器只能加载用 Roslyn 4.3 及以下版本编译的生成器，所以 Microsoft.CodeAnalysis.CSharp 固定在 4.3.0。
+        源码最初复制自 Packages/Client/DotNet/DotNet.SourceGenerator，之后两边各自维护。
+    -->
+
+    <PropertyGroup>
+        <TargetFramework>netstandard2.0</TargetFramework>
+        <LangVersion>latest</LangVersion>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+        <Nullable>disable</Nullable>
+        <IsRoslynComponent>true</IsRoslynComponent>
+        <DevelopmentDependency>true</DevelopmentDependency>
+        <IncludeBuildOutput>false</IncludeBuildOutput>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <RootNamespace>Fantasy.SourceGenerator</RootNamespace>
+        <AssemblyName>Fantasy-Next.Unity.SourceGenerator</AssemblyName>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.3.0" PrivateAssets="all" />
+    </ItemGroup>
+
+    <Target Name="CopyToRoslynAnalyzers" AfterTargets="Build" Condition=" '$(Configuration)' == 'Release' ">
+        <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildProjectDirectory)/../RoslynAnalyzers" />
+    </Target>
+
+</Project>

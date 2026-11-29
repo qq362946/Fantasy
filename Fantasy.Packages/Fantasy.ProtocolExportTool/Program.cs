@@ -1,9 +1,0 @@
-﻿using System.CommandLine;
-using Fantasy.ProtocolExportTool.Commands;
-
-var rootCommand = new RootCommand("Fantasy 网络协议导出工具 2026.1.2000")
-{
-    new ProtocolExportCommand()
-};
-
-return await rootCommand.Parse(args).InvokeAsync();

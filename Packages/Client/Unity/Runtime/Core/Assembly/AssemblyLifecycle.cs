@@ -1,0 +1,112 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Fantasy.Collections;
+
+namespace Fantasy.Assembly
+{
+    /// <summary>
+    /// 程序集生命周期管理类
+    /// 管理所有注册的程序集生命周期回调，在程序集加载、卸载时触发相应的回调方法
+    /// </summary>
+    public static class AssemblyLifecycle
+    {
+        /// <summary>
+        /// 程序集生命周期回调集合（线程安全版本）
+        /// 使用 ConcurrentDictionary 当作 Set 使用，Value 无实际意义
+        /// </summary>
+        private static readonly ConcurrentHashSet<IAssemblyLifecycle> AssemblyLifecycles = new();
+
+        /// <summary>
+        /// 执行 action，把异常包进返回的 Task。Unity 下所有代码都在主线程上，不需要切换上下文。
+        /// </summary>
+        internal static Task Run(Action action)
+        {
+            try
+            {
+                action();
+                return Task.CompletedTask;
+            }
+            catch (Exception e)
+            {
+                return Task.FromException(e);
+            }
+        }
+
+        /// <summary>
+        /// 触发程序集加载事件
+        /// 遍历所有已注册的生命周期回调，调用其 OnLoad 方法
+        /// </summary>
+        /// <param name="assemblyManifest">程序集清单对象</param>
+        /// <returns>异步任务</returns>
+        internal static async Task OnLoad(AssemblyManifest assemblyManifest)
+        {
+            List<Task> loadTasks = new();
+        
+            foreach (IAssemblyLifecycle assemblyLifecycle in AssemblyLifecycles)
+            {
+                loadTasks.Add(assemblyLifecycle.OnLoad(assemblyManifest));
+            }
+        
+            await Task.WhenAll(loadTasks);
+        }
+
+        /// <summary>
+        /// 触发程序集卸载事件
+        /// 遍历所有已注册的生命周期回调，调用其 OnUnload 方法，并清理程序集清单
+        /// </summary>
+        /// <param name="assemblyManifest">程序集清单对象</param>
+        /// <returns>异步任务</returns>
+        internal static async Task OnUnLoad(AssemblyManifest assemblyManifest)
+        {
+            List<Task> unloadTasks = new();
+        
+            foreach (IAssemblyLifecycle assemblyLifecycle in AssemblyLifecycles)
+            {
+                unloadTasks.Add(RunOnUnload(assemblyLifecycle));
+            }
+        
+            await Task.WhenAll(unloadTasks);
+        
+            async Task RunOnUnload(IAssemblyLifecycle assemblyLifecycle)
+            {
+                try
+                {
+                    await assemblyLifecycle.OnUnload(assemblyManifest);
+                }
+                catch (Exception e)
+                {
+                    Log.Error(e);
+                }
+            }
+        }
+
+        /// <summary>
+        /// 添加程序集生命周期回调
+        /// 添加后会立即对所有已加载的程序集触发 Load 回调
+        /// </summary>
+        /// <param name="assemblyLifecycle">实现 IAssemblyLifecycle 接口的生命周期回调对象</param>
+        public static async Task Add(IAssemblyLifecycle assemblyLifecycle)
+        {
+            AssemblyLifecycles.TryAdd(assemblyLifecycle);
+        
+            List<Task> loadTasks = new();
+
+            foreach (var (_, assemblyManifest) in AssemblyManifest.Manifests)
+            {
+                loadTasks.Add(assemblyLifecycle.OnLoad(assemblyManifest));
+            }
+
+            await Task.WhenAll(loadTasks);
+        }
+    
+        /// <summary>
+        /// 释放所有程序集生命周期回调
+        /// 清空所有已注册的生命周期回调集合
+        /// </summary>
+        public static void Dispose()
+        {
+            AssemblyLifecycles.Clear();
+        }
+    }
+}

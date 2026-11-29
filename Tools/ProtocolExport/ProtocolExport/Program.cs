@@ -1,0 +1,1 @@
+﻿return await new Fantasy.ProtocolExport.ProtocolExportCommand().Parse(args).InvokeAsync();

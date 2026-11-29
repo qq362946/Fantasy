@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- 产品名只改这里；版本号在 Tools/Directory.Build.props，和 ProtocolExport 共用。
+         窗口标题、macOS 菜单、关于对话框、build-app.sh 打出的包都从这两处读取。 -->
+    <PropertyGroup>
+        <Product>Fantasy Next Protocol Editor</Product>
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <OutputType>WinExe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <RootNamespace>Fantasy.ProtocolEditor</RootNamespace>
+        <AssemblyName>Fantasy-Next.ProtocolEditor</AssemblyName>
+        <ApplicationManifest>app.manifest</ApplicationManifest>
+        <ApplicationIcon>Assets\app-icon.ico</ApplicationIcon>
+        <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+        <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+        <SatelliteResourceLanguages>en;zh-Hans</SatelliteResourceLanguages>
+        <!-- 图标生成工具是独立的工程，不能被编进编辑器 -->
+        <DefaultItemExcludes>$(DefaultItemExcludes);IconGenerator\**</DefaultItemExcludes>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <AvaloniaResource Include="Assets\app-icon.png" />
+        <EmbeddedResource Include="Resources\Protobuf.xshd" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia" Version="12.2.0" />
+        <PackageReference Include="Avalonia.Desktop" Version="12.2.0" />
+        <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.0" />
+        <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.0" />
+        <PackageReference Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
+        <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    </ItemGroup>
+
+    <!-- 解析、校验、OpCode、模板渲染全部复用命令行导出工具，编辑器只做界面。 -->
+    <ItemGroup>
+        <ProjectReference Include="..\ProtocolExport\ProtocolExport\ProtocolExport.csproj" />
+    </ItemGroup>
+</Project>

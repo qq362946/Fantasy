@@ -1,0 +1,47 @@
+<?xml version="1.0"?>
+<SyntaxDefinition name="Protobuf" extensions=".proto" xmlns="http://icsharpcode.net/sharpdevelop/syntaxdefinition/2008">
+  <Color name="Comment" foreground="#7A7E85" />
+  <Color name="DocComment" foreground="#5F826B" />
+  <Color name="String" foreground="#6AAB73" />
+  <Color name="Keyword" foreground="#CF8E6D" />
+  <Color name="Type" foreground="#56A8F5" />
+  <Color name="Interface" foreground="#C77DBB" fontWeight="bold" />
+  <Color name="Name" foreground="#E8BA36" />
+  <Color name="Number" foreground="#2AACB8" />
+
+  <RuleSet ignoreCase="false">
+    <Span color="DocComment" begin="///" />
+    <!-- message 声明行末尾的 // 注释是接口声明，单独着色 -->
+    <Span color="Comment" begin="//" ruleSet="InterfaceRules" />
+    <Span color="String" begin="&quot;" end="&quot;" />
+
+    <Keywords color="Keyword">
+      <Word>option</Word>
+      <Word>message</Word>
+      <Word>enum</Word>
+      <Word>repeated</Word>
+      <Word>repeatedList</Word>
+      <Word>repeatedArray</Word>
+      <Word>map</Word>
+    </Keywords>
+
+    <Keywords color="Type">
+      <Word>double</Word><Word>float</Word><Word>bool</Word><Word>string</Word><Word>bytes</Word><Word>byte</Word>
+      <Word>int32</Word><Word>int64</Word><Word>uint32</Word><Word>uint64</Word>
+      <Word>sint32</Word><Word>sint64</Word><Word>fixed32</Word><Word>fixed64</Word><Word>sfixed32</Word><Word>sfixed64</Word>
+      <Word>int</Word><Word>uint</Word><Word>long</Word><Word>ulong</Word>
+    </Keywords>
+
+    <Rule color="Name">(?&lt;=\b(message|enum)\s+)[\p{L}_][\p{L}\p{N}_]*</Rule>
+    <Rule color="Number">\b\d+\b</Rule>
+  </RuleSet>
+
+  <RuleSet name="InterfaceRules">
+    <Keywords color="Interface">
+      <Word>IMessage</Word><Word>IRequest</Word><Word>IResponse</Word>
+      <Word>IRoamingMessage</Word><Word>IRoamingRequest</Word><Word>IRoamingResponse</Word>
+      <Word>IPeerMessage</Word><Word>IPeerRequest</Word><Word>IPeerResponse</Word>
+      <Word>IPeerRoamingMessage</Word><Word>IPeerRoamingRequest</Word><Word>IPeerRoamingResponse</Word>
+    </Keywords>
+  </RuleSet>
+</SyntaxDefinition>

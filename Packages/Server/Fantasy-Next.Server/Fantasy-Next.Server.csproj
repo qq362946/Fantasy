@@ -1,0 +1,65 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>disable</Nullable>
+        <RootNamespace>Fantasy</RootNamespace>
+    </PropertyGroup>
+
+    <!-- NuGet：dotnet pack -c Release -->
+    <PropertyGroup>
+        <PackageId>Fantasy-Next.Server</PackageId>
+        <Version>1.0.0</Version>
+        <Authors>qq362946</Authors>
+        <Description>Fantasy-Next 服务器框架。</Description>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <PackageTags>Fantasy;GameServer;Network;Server</PackageTags>
+        <PackageProjectUrl>https://github.com/qq362946/Fantasy</PackageProjectUrl>
+        <RepositoryUrl>https://github.com/qq362946/Fantasy</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageIcon>icon.png</PackageIcon>
+        <PackageOutputPath>$(MSBuildThisFileDirectory)../../../nupkg</PackageOutputPath>
+    </PropertyGroup>
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+        <None Include="README.zh-CN.md" Pack="true" PackagePath="\" />
+        <None Include="icon.png" Pack="true" PackagePath="\" />
+        <!-- 使用方构建时注入 FANTASY，并把配置模板复制到入口项目、Fantasy.jsonc 复制到输出目录 -->
+        <None Include="build\Fantasy-Next.Server.targets" Pack="true" PackagePath="build;buildTransitive" />
+        <None Include="..\Config\Fantasy.jsonc" Pack="true" PackagePath="build;buildTransitive" Visible="false" />
+        <None Include="..\Config\Fantasy.schema.json" Pack="true" PackagePath="build;buildTransitive" Visible="false" />
+        <!-- Source Generator 随包走 -->
+        <None Include="..\Fantasy-Next.SourceGenerator\bin\$(Configuration)\netstandard2.0\Fantasy-Next.SourceGenerator.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    </ItemGroup>
+
+    <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+      <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+      <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <!-- 启用 Source Generator 文件输出（可选，用于调试） -->
+        <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>  
+      <DefineConstants>TRACE;FANTASY</DefineConstants>
+    </PropertyGroup>
+
+    <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+      <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+      <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+      <DefineConstants>TRACE;FANTASY</DefineConstants>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\Fantasy-Next.SourceGenerator\Fantasy-Next.SourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" SetTargetFramework="TargetFramework=netstandard2.0" PrivateAssets="all" />
+    </ItemGroup>
+    <ItemGroup>
+      <!-- HTTP 服务（Network/Protocol/HTTP）基于 ASP.NET Core。 -->
+      <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+    <ItemGroup>
+      <PackageReference Include="MongoDB.Driver" Version="3.14.1" />
+      <PackageReference Include="System.CommandLine" Version="3.0.0" />
+    </ItemGroup>
+    <ItemGroup>
+      <Folder Include="Collections\Dictionary\" />
+      <Folder Include="Network\Protocol\KCP\Base\" />
+    </ItemGroup>
+</Project>

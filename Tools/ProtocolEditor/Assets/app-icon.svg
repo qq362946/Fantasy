@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7C6CFF"/>
+      <stop offset="0.5" stop-color="#4A33D1"/>
+      <stop offset="1" stop-color="#1B1150"/>
+    </linearGradient>
+    <radialGradient id="sheen" cx="0.28" cy="0.18" r="0.75">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glyph" gradientUnits="userSpaceOnUse" x1="0" y1="200" x2="0" y2="780">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D9D3FF"/>
+    </linearGradient>
+    <radialGradient id="node" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#B8F4FF"/>
+      <stop offset="1" stop-color="#22C3F0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE9A8"/>
+      <stop offset="1" stop-color="#FFB547"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 底板：macOS 图标网格 824/1024，四周留 100 -->
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#sheen)"/>
+  <rect x="101" y="101" width="822" height="822" rx="185" fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="2"/>
+
+  <!-- 字形阴影 -->
+  <g fill="#0E0838" fill-opacity="0.35" transform="translate(0 18)">
+    <path d="M354 262 H600 V206 L748 316 L600 426 V370 H408 V476 H500 A50 50 0 0 1 500 576 H408 V708 A54 54 0 0 1 300 708 V316 A54 54 0 0 1 354 262 Z" stroke="#0E0838" stroke-opacity="0.35" stroke-width="20" stroke-linejoin="round"/>
+    <circle cx="640" cy="526" r="63"/>
+  </g>
+
+  <!-- F：竖笔 + 上横是导出箭头 + 中横是消息字段，一笔画完避免接缝 -->
+  <path d="M354 262 H600 V206 L748 316 L600 426 V370 H408 V476 H500 A50 50 0 0 1 500 576 H408 V708 A54 54 0 0 1 300 708 V316 A54 54 0 0 1 354 262 Z" fill="url(#glyph)" stroke="url(#glyph)" stroke-width="20" stroke-linejoin="round"/>
+  <!-- 数据节点 -->
+  <circle cx="640" cy="526" r="58" fill="url(#node)"/>
+  <circle cx="640" cy="526" r="58" fill="none" stroke="#FFFFFF" stroke-width="10"/>
+
+  <!-- Fantasy 星光 -->
+  <path d="M712 620 Q722 692 794 702 Q722 712 712 784 Q702 712 630 702 Q702 692 712 620 Z" fill="url(#gold)"/>
+  <path d="M812 560 Q816 590 846 594 Q816 598 812 628 Q808 598 778 594 Q808 590 812 560 Z" fill="url(#gold)"/>
+</svg>

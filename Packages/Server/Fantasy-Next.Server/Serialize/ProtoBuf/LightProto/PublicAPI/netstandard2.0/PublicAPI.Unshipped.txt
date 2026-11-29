@@ -1,0 +1,86 @@
+﻿#nullable enable
+static LightProto.Serializer.DeserializeItemsAsync<T>(System.IO.Stream! source, LightProto.PrefixStyle style, LightProto.IProtoReader<T>! reader, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<T>!
+static LightProto.Serializer.DeserializeItemsAsync<T>(System.IO.Stream! source, LightProto.PrefixStyle style, int fieldNumber, LightProto.IProtoReader<T>! reader, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<T>!
+static LightProto.Serializer.DeserializeWithLengthPrefixAsync<T>(System.IO.Stream! source, LightProto.PrefixStyle style, LightProto.IProtoReader<T>! reader, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T>!
+static LightProto.Serializer.DeserializeWithLengthPrefixAsync<T>(System.IO.Stream! source, LightProto.PrefixStyle style, int fieldNumber, LightProto.IProtoReader<T>! reader, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T>!
+static LightProto.Serializer.SerializeWithLengthPrefixAsync<T>(System.IO.Stream! destination, T instance, LightProto.PrefixStyle style, LightProto.IProtoWriter<T>! writer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static LightProto.Serializer.SerializeWithLengthPrefixAsync<T>(System.IO.Stream! destination, T instance, LightProto.PrefixStyle style, int fieldNumber, LightProto.IProtoWriter<T>! writer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static LightProto.Serializer.DeserializeAsync<T>(System.IO.Stream! source, LightProto.IProtoReader<T>! reader, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T>!
+static LightProto.Serializer.DeserializeDynamicallyAsync<T>(System.IO.Stream! source, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T>!
+static LightProto.Serializer.DeserializeNonGenericAsync(System.IO.Stream! source, LightProto.IProtoReader! reader, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<object!>!
+static LightProto.Serializer.DeserializeNonGenericAsync(System.Type! type, System.IO.Stream! source, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<object!>!
+static LightProto.Serializer.SerializeAsync<T>(System.IO.Stream! destination, T instance, LightProto.IProtoWriter<T>! writer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static LightProto.Serializer.SerializeDynamicallyAsync<T>(System.IO.Stream! destination, T instance, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static LightProto.Serializer.SerializeNonGenericAsync(System.IO.Stream! destination, object? instance, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static LightProto.Serializer.SerializeNonGenericAsync(System.IO.Stream! destination, object? instance, LightProto.IProtoWriter! writer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static LightProto.Serializer.SerializeToAsync<T>(this T instance, System.IO.Stream! destination, LightProto.IProtoWriter<T>! writer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+LightProto.ProtoRepeatedParserTypeAttribute
+LightProto.ProtoRepeatedParserTypeAttribute.ProtoReaderType.get -> System.Type!
+LightProto.ProtoRepeatedParserTypeAttribute.ProtoRepeatedParserTypeAttribute(System.Type! protoReaderType, System.Type! protoWriterType) -> void
+LightProto.ProtoRepeatedParserTypeAttribute.ProtoWriterType.get -> System.Type!
+LightProto.ProtoRepeatedParserTypeMapAttribute
+LightProto.ProtoRepeatedParserTypeMapAttribute.CollectionType.get -> System.Type!
+LightProto.ProtoRepeatedParserTypeMapAttribute.ProtoReaderType.get -> System.Type!
+LightProto.ProtoRepeatedParserTypeMapAttribute.ProtoRepeatedParserTypeMapAttribute(System.Type! collectionType, System.Type! protoReaderType, System.Type! protoWriterType) -> void
+LightProto.ProtoRepeatedParserTypeMapAttribute.ProtoWriterType.get -> System.Type!
+LightProto.IProtoWriter.CalculateLongSize(object! value) -> long
+LightProto.IProtoWriter<T>.CalculateLongSize(T value) -> long
+LightProto.PackedRepeatedOptimizer
+LightProto.Parser.ICollectionReader.Empty.get -> object!
+LightProto.Parser.ICollectionWriter.ItemWireType.get -> LightProto.WireFormat.WireType
+LightProto.Parser.ICollectionWriter.Tag.get -> uint
+LightProto.Parser.ICollectionWriter.Tag.set -> void
+LightProto.Parser.IEnumerableProtoWriter<TCollection, TItem>.CalculateLongSize(TCollection value) -> long
+LightProto.Parser.KeyValuePairProtoWriter<TKey, TValue>.CalculateLongSize(System.Collections.Generic.KeyValuePair<TKey, TValue> value) -> long
+LightProto.Parser.LazyProtoWriter<T>.CalculateLongSize(System.Lazy<T>! value) -> long
+LightProto.Parser.NullableProtoWriter<T>.CalculateLongSize(T? value) -> long
+LightProto.RuntimeProtoWriter<T>.CalculateLongSize(T value) -> long
+LightProto.WriterContext.WriteLongLength(long length) -> void
+static LightProto.CodedOutputStream.ComputeLongLengthSize(long length) -> int
+static LightProto.Serializer.CalculateLongMessageSize(this LightProto.IProtoWriter! writer, object! value) -> long
+static LightProto.Serializer.CalculateLongMessageSize<T>(this LightProto.IProtoWriter<T>! writer, T value) -> long
+static LightProto.PackedRepeatedOptimizer.ParseRepeatedFieldIntoSpan<T>(ref LightProto.ReaderContext input, LightProto.IProtoReader<T>! itemReader, System.Span<T> destination, int itemFixedSize) -> int
+static LightProto.PackedRepeatedOptimizer.TryWritePackedRepeatedFieldLittleEndian<T>(ref LightProto.WriterContext output, System.ReadOnlySpan<T> values, int itemFixedSize) -> bool
+static LightProto.InvalidProtocolBufferException.MissingRequiredMember(string! memberName) -> LightProto.InvalidProtocolBufferException!
+LightProto.Parser.ImmutableQueueProtoReader<TItem>
+LightProto.Parser.ImmutableQueueProtoReader<TItem>.Empty.get -> System.Collections.Immutable.ImmutableQueue<TItem>!
+LightProto.Parser.ImmutableQueueProtoReader<TItem>.ImmutableQueueProtoReader(LightProto.IProtoReader<TItem>! itemReader, int itemFixedSize) -> void
+LightProto.Parser.ImmutableQueueProtoReader<TItem>.ImmutableQueueProtoReader(LightProto.IProtoReader<TItem>! itemReader, uint tag, int itemFixedSize) -> void
+LightProto.Parser.ImmutableQueueProtoReader<TItem>.IsMessage.get -> bool
+LightProto.Parser.ImmutableQueueProtoReader<TItem>.ItemReader.get -> LightProto.IProtoReader<TItem>!
+LightProto.Parser.ImmutableQueueProtoReader<TItem>.ItemWireType.get -> LightProto.WireFormat.WireType
+LightProto.Parser.ImmutableQueueProtoReader<TItem>.ParseFrom(ref LightProto.ReaderContext input) -> System.Collections.Immutable.ImmutableQueue<TItem>!
+LightProto.Parser.ImmutableQueueProtoReader<TItem>.WireType.get -> LightProto.WireFormat.WireType
+LightProto.Parser.ImmutableQueueProtoWriter<T>
+LightProto.Parser.ImmutableQueueProtoWriter<T>.ImmutableQueueProtoWriter(LightProto.IProtoWriter<T>! itemWriter, uint tag, int itemFixedSize) -> void
+LightProto.Parser.ImmutableSortedDictionaryProtoReader<TKey, TValue>
+LightProto.Parser.ImmutableSortedDictionaryProtoReader<TKey, TValue>.Empty.get -> System.Collections.Immutable.ImmutableSortedDictionary<TKey, TValue>!
+LightProto.Parser.ImmutableSortedDictionaryProtoReader<TKey, TValue>.ImmutableSortedDictionaryProtoReader(LightProto.IProtoReader<TKey>! keyReader, LightProto.IProtoReader<TValue>! valueReader, uint tag) -> void
+LightProto.Parser.ImmutableSortedDictionaryProtoReader<TKey, TValue>.IsMessage.get -> bool
+LightProto.Parser.ImmutableSortedDictionaryProtoReader<TKey, TValue>.ItemReader.get -> LightProto.IProtoReader<System.Collections.Generic.KeyValuePair<TKey, TValue>>!
+LightProto.Parser.ImmutableSortedDictionaryProtoReader<TKey, TValue>.ItemWireType.get -> LightProto.WireFormat.WireType
+LightProto.Parser.ImmutableSortedDictionaryProtoReader<TKey, TValue>.WireType.get -> LightProto.WireFormat.WireType
+LightProto.Parser.ImmutableSortedDictionaryProtoWriter<TKey, TValue>
+LightProto.Parser.ImmutableSortedDictionaryProtoWriter<TKey, TValue>.ImmutableSortedDictionaryProtoWriter(LightProto.IProtoWriter<TKey>! keyWriter, LightProto.IProtoWriter<TValue>! valueWriter, uint tag) -> void
+LightProto.Parser.ImmutableSortedSetProtoReader<TItem>
+LightProto.Parser.ImmutableSortedSetProtoReader<TItem>.Empty.get -> System.Collections.Immutable.ImmutableSortedSet<TItem>!
+LightProto.Parser.ImmutableSortedSetProtoReader<TItem>.ImmutableSortedSetProtoReader(LightProto.IProtoReader<TItem>! itemReader, int itemFixedSize) -> void
+LightProto.Parser.ImmutableSortedSetProtoReader<TItem>.ImmutableSortedSetProtoReader(LightProto.IProtoReader<TItem>! itemReader, uint tag, int itemFixedSize) -> void
+LightProto.Parser.ImmutableSortedSetProtoReader<TItem>.IsMessage.get -> bool
+LightProto.Parser.ImmutableSortedSetProtoReader<TItem>.ItemReader.get -> LightProto.IProtoReader<TItem>!
+LightProto.Parser.ImmutableSortedSetProtoReader<TItem>.ItemWireType.get -> LightProto.WireFormat.WireType
+LightProto.Parser.ImmutableSortedSetProtoReader<TItem>.ParseFrom(ref LightProto.ReaderContext input) -> System.Collections.Immutable.ImmutableSortedSet<TItem>!
+LightProto.Parser.ImmutableSortedSetProtoReader<TItem>.WireType.get -> LightProto.WireFormat.WireType
+LightProto.Parser.ImmutableSortedSetProtoWriter<T>
+LightProto.Parser.ImmutableSortedSetProtoWriter<T>.ImmutableSortedSetProtoWriter(LightProto.IProtoWriter<T>! itemWriter, uint tag, int itemFixedSize) -> void
+LightProto.Parser.ImmutableStackProtoReader<TItem>
+LightProto.Parser.ImmutableStackProtoReader<TItem>.Empty.get -> System.Collections.Immutable.ImmutableStack<TItem>!
+LightProto.Parser.ImmutableStackProtoReader<TItem>.ImmutableStackProtoReader(LightProto.IProtoReader<TItem>! itemReader, int itemFixedSize) -> void
+LightProto.Parser.ImmutableStackProtoReader<TItem>.ImmutableStackProtoReader(LightProto.IProtoReader<TItem>! itemReader, uint tag, int itemFixedSize) -> void
+LightProto.Parser.ImmutableStackProtoReader<TItem>.IsMessage.get -> bool
+LightProto.Parser.ImmutableStackProtoReader<TItem>.ItemReader.get -> LightProto.IProtoReader<TItem>!
+LightProto.Parser.ImmutableStackProtoReader<TItem>.ItemWireType.get -> LightProto.WireFormat.WireType
+LightProto.Parser.ImmutableStackProtoReader<TItem>.ParseFrom(ref LightProto.ReaderContext input) -> System.Collections.Immutable.ImmutableStack<TItem>!
+LightProto.Parser.ImmutableStackProtoReader<TItem>.WireType.get -> LightProto.WireFormat.WireType
+LightProto.Parser.ImmutableStackProtoWriter<T>
+LightProto.Parser.ImmutableStackProtoWriter<T>.ImmutableStackProtoWriter(LightProto.IProtoWriter<T>! itemWriter, uint tag, int itemFixedSize) -> void

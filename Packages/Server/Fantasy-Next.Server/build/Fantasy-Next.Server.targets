@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <!-- 打包到 build/ 和 buildTransitive/：直接或间接引用 Fantasy-Next.Server 的项目都会加载。 -->
+
+  <PropertyGroup>
+    <!-- Source Generator 只给定义了 FANTASY 的项目生成代码。 -->
+    <DefineConstants>$(DefineConstants);FANTASY</DefineConstants>
+
+    <!-- 入口项目（Exe/WinExe）复制配置；项目里写 <FantasyCopyConfig>true/false</FantasyCopyConfig> 可强制开/关。 -->
+    <_FantasyCopyConfig>$(FantasyCopyConfig)</_FantasyCopyConfig>
+    <_FantasyCopyConfig Condition="'$(_FantasyCopyConfig)' == '' And ('$(OutputType)' == 'Exe' Or '$(OutputType)' == 'WinExe')">true</_FantasyCopyConfig>
+  </PropertyGroup>
+
+  <!-- NuGet 默认不把 analyzers 传给间接引用的项目，这里补上；直接引用已经有了就不重复加。 -->
+  <Target Name="_FantasyNextServerAnalyzer" BeforeTargets="CoreCompile">
+    <ItemGroup Condition="'@(Analyzer->AnyHaveMetadataValue('Filename', 'Fantasy-Next.SourceGenerator'))' != 'true'">
+      <Analyzer Include="$(MSBuildThisFileDirectory)../analyzers/dotnet/cs/Fantasy-Next.SourceGenerator.dll" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_FantasyNextServerConfig" BeforeTargets="BeforeBuild" Condition="'$(_FantasyCopyConfig)' == 'true'">
+    <!-- 配置文件：没有才复制，之后归用户自己改。 -->
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)Fantasy.jsonc"
+          DestinationFolder="$(MSBuildProjectDirectory)"
+          Condition="!Exists('$(MSBuildProjectDirectory)/Fantasy.jsonc')" />
+    <!-- schema：跟着包版本走，每次构建同步，升级包后补全也跟着更新。 -->
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)Fantasy.schema.json"
+          DestinationFolder="$(MSBuildProjectDirectory)"
+          SkipUnchangedFiles="true" />
+
+    <!-- 在这里重新加一遍，第一次构建时刚复制出来的 Fantasy.jsonc 也能进输出目录。 -->
+    <ItemGroup>
+      <None Remove="Fantasy.jsonc" />
+      <None Include="Fantasy.jsonc" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+</Project>

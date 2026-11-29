@@ -1,0 +1,179 @@
+using Fantasy.Assembly;
+using Fantasy.DataStructure.Dictionary;
+using Fantasy.Stream;
+using Fantasy.Tasks;
+
+namespace Fantasy.Network;
+
+public sealed class MessageDispatcher : IAssemblyLifecycle
+{
+    private Session _session;
+    
+    private UInt32FrozenDictionary<Type> _opCodeDictionary;
+    private UInt32FrozenDictionary<Type> _responseTypeDictionary;
+    private UInt32FrozenDictionary<Func<NetworkPackStream, IResponse>> _responseDeserializeDictionary;
+    private UInt32FrozenDictionary<Func<Session, uint, NetworkPackStream, FTask>> _messageHandlerDictionary;
+    
+    private readonly UInt32MergerFrozenDictionary<Type> _opCodeMerger = new();
+    private readonly UInt32MergerFrozenDictionary<Type> _responseTypeMerger = new();
+    private readonly UInt32MergerFrozenDictionary<Func<NetworkPackStream, IResponse>> _responseDeserializeMerger = new();
+    private readonly UInt32MergerFrozenDictionary<Func<Session, uint, NetworkPackStream, FTask>> _messageHandlerMerger = new();
+    
+    #region AssemblyManifest
+
+    /// <summary>
+    /// 初始化消息分发器并注册到程序集生命周期管理。
+    /// </summary>
+    /// <returns>初始化后的消息分发器实例</returns>
+    internal async FTask<MessageDispatcher> Initialize(Session session)
+    {
+        _session = session;
+        await AssemblyLifecycle.Add(this);
+        return this;
+    }
+    
+    public Task OnLoad(AssemblyManifest assemblyManifest)
+    {
+        var assemblyManifestId = assemblyManifest.AssemblyManifestId;
+
+        return AssemblyLifecycle.RunOnContext(_session.Context, () =>
+        {
+            var opCodeSourceGenerator = assemblyManifest.GetSourceGenerator<IOpCodeRegistrar>("OpCodeRegistrar");
+            
+            var typeOpCodes = opCodeSourceGenerator.TypeOpCodes();
+            var opCodeTypes = opCodeSourceGenerator.OpCodeTypes();
+
+            if (opCodeTypes.Length > 0)
+            {
+                _opCodeMerger.Add(assemblyManifestId, typeOpCodes, opCodeTypes);
+            }
+            else
+            {
+                _opCodeMerger.Remove(assemblyManifestId);
+            }
+
+            _opCodeDictionary = _opCodeMerger.GetFrozenDictionary();
+
+            var responseDeserializes = opCodeSourceGenerator.ResponseDeserializes();
+            var responseOpCodeList = new List<uint>();
+            var responseDeserializeList = new List<Func<NetworkPackStream, IResponse>>();
+
+            for (var i = 0; i < responseDeserializes.Length; i++)
+            {
+                if (responseDeserializes[i] != null)
+                {
+                    responseOpCodeList.Add(typeOpCodes[i]);
+                    responseDeserializeList.Add(responseDeserializes[i]);
+                }
+            }
+
+            if (responseOpCodeList.Count > 0)
+            {
+                _responseDeserializeMerger.Add(assemblyManifestId, responseOpCodeList.ToArray(), responseDeserializeList.ToArray());
+            }
+            else
+            {
+                _responseDeserializeMerger.Remove(assemblyManifestId);
+            }
+
+            _responseDeserializeDictionary = _responseDeserializeMerger.GetFrozenDictionary();
+            
+            var responseTypeSourceGenerator = assemblyManifest.GetSourceGenerator<IResponseTypeRegistrar>("ResponseTypeRegistrar");
+            
+            var opCodes = responseTypeSourceGenerator.OpCodes();
+            var types = responseTypeSourceGenerator.Types();
+            
+            if (opCodes.Length > 0)
+            {
+                _responseTypeMerger.Add(assemblyManifestId, opCodes, types);
+            }
+            else
+            {
+                _responseTypeMerger.Remove(assemblyManifestId);
+            }
+
+            _responseTypeDictionary = _responseTypeMerger.GetFrozenDictionary();
+            
+            var messageHandlerSourceGenerator = assemblyManifest.GetSourceGenerator<IMessageHandlerRegistrar>("MessageHandlerRegistrar");
+            
+            var messageHandlerOpCodes = messageHandlerSourceGenerator.MessageHandlerOpCodes();
+            var messageHandlers = messageHandlerSourceGenerator.MessageHandlers();
+            
+            if (messageHandlerOpCodes.Length > 0)
+            {
+                _messageHandlerMerger.Add(assemblyManifestId, messageHandlerOpCodes, messageHandlers);
+            }
+            else
+            {
+                _messageHandlerMerger.Remove(assemblyManifestId);
+            }
+
+            _messageHandlerDictionary = _messageHandlerMerger.GetFrozenDictionary();
+        });
+    }
+
+    public Task OnUnload(AssemblyManifest assemblyManifest)
+    {
+        var assemblyManifestId = assemblyManifest.AssemblyManifestId;
+        
+        return AssemblyLifecycle.RunOnContext(_session.Context, () =>
+        {
+            if (_opCodeMerger.Remove(assemblyManifestId))
+            {
+                _opCodeDictionary = _opCodeMerger.GetFrozenDictionary();
+            }
+            
+            if (_responseDeserializeMerger.Remove(assemblyManifestId))
+            {
+                _responseDeserializeDictionary = _responseDeserializeMerger.GetFrozenDictionary();
+            }
+
+            if (_responseTypeMerger.Remove(assemblyManifestId))
+            {
+                _responseTypeDictionary = _responseTypeMerger.GetFrozenDictionary();
+            }
+            
+            if (_messageHandlerMerger.Remove(assemblyManifestId))
+            {
+                _messageHandlerDictionary = _messageHandlerMerger.GetFrozenDictionary();
+            }
+        });
+    }
+
+    #endregion
+    
+    /// <summary>
+    /// 按协议号把收到的响应反序列化出来。不认识这个协议号时返回 false。
+    /// </summary>
+    internal bool TryDeserializeResponse(NetworkPackStream packStream, out IResponse response)
+    {
+        if (_responseDeserializeDictionary.TryGetValue(packStream.ProtocolCode, out var deserialize))
+        {
+            response = deserialize(packStream);
+            return true;
+        }
+
+        response = null;
+        return false;
+    }
+
+    /// <summary>
+    /// 把收到的消息交给处理器。处理器委托自己完成反序列化，所以正常情况下只查这一次表。
+    /// </summary>
+    internal void MessageHandler(Session session, NetworkPackStream packStream)
+    {
+        var protocolCode = packStream.ProtocolCode;
+
+        if (_messageHandlerDictionary.TryGetValue(protocolCode, out var handler))
+        {
+            handler(session, packStream.RpcId, packStream).Coroutine();
+            return;
+        }
+
+        // 没有处理器时才查类型：不认识的协议直接忽略，认识但没人处理的抛异常。
+        if (_opCodeDictionary.TryGetValue(protocolCode, out var type))
+        {
+            throw new InvalidOperationException($" Found Unhandled Message: {type.FullName}");
+        }
+    }
+}

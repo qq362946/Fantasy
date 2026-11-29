@@ -1,0 +1,21 @@
+option (NetworkProtocol) = "Map";
+
+message C2M_TestRoamingMessage // IRoamingMessage,MapRoamingType
+{
+    
+}
+message C2M_TestRoamingRequest // IRoamingRequest,M2C_TestRoamingResponse,MapRoamingType
+{
+	string Tag = 1;
+}
+message M2C_TestRoamingResponse // IRoamingResponse
+{
+	string Tag = 1;
+}
+
+
+// Map 经 Terminus.SendToClient 推给客户端；声明在 Map 协议里，Map 才能序列化它。
+message M2C_TestRoamingPushMessage // IMessage
+{
+	string Tag = 1;
+}

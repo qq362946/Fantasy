@@ -1,0 +1,37 @@
+// Gate 与 Map 之间的内部协议：请求和响应写在一起，两端都注册。
+option (NetworkProtocol) = "Gate,Map";
+
+message G2M_TestEmptyMessage // IPeerMessage
+{
+	
+}
+message M2G_TestMessage // IPeerMessage
+{
+	string Tag = 1; 
+	repeated int32 Ids = 2;              // 生成: List<int> Ids = new List<int>();
+    repeatedList string Names = 3;       // 生成: List<string> Names;
+    repeatedArray float Scores = 4;      // 生成: float[] Scores;
+    bytes Data = 5;
+    MapModel Model = 6;
+    repeated MapModel Models = 7;
+    map<int32, int32> Attributes = 8;
+    map<int32, MapModel> Friendss = 9;
+    map<PlayerState, int64> Equipments = 10;
+    float Position = 11;
+}
+message G2M_TestRequest // IPeerRequest,M2G_TestResponse
+{
+	string Tag = 1;
+}
+message M2G_TestResponse // IPeerResponse
+{
+    string Tag = 1;
+}
+message G2M_TestRequestPushMessage // IPeerMessage
+{
+
+}
+message MapModel 
+{
+	string Tag = 1; 
+}

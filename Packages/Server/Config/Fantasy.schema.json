@@ -1,0 +1,133 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Fantasy 配置文件",
+  "description": "Fantasy 服务器的配置。部署拓扑写在 worlds 和 machines 里；network、session、roaming 是运行参数，都有默认值，可以不写。字符串里的 ${NAME} 会换成环境变量 NAME 的值。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["worlds", "machines"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "network": {
+      "description": "网络参数。",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "maxMessageSize": { "description": "单条消息最大字节数。省略或小于等于 0 时用默认值。", "type": "integer", "default": 1048560 }
+      }
+    },
+    "session": {
+      "description": "Session 参数。",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "idleTimeout": { "description": "空闲超时（毫秒），超过后断开连接。", "type": "integer", "default": 8000 },
+        "idleInterval": { "description": "空闲检测间隔（毫秒）。", "type": "integer", "default": 5000 }
+      }
+    },
+    "roaming": {
+      "description": "漫游参数。",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "migrateTimeout": { "description": "一次传送（或绑定实体）最多等待的毫秒数，超过后这条路由视为损坏。", "type": "integer", "default": 10000 },
+        "maxPendingPackets": { "description": "传送期间每条路由最多排队的包数，超过后这条路由视为损坏。", "type": "integer", "default": 256 }
+      }
+    },
+    "discovery": {
+      "description": "服务发现。不写这一节或 provider 为空时只用配置表；启动参数 --discovery 优先。",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "provider": { "description": "用 Host.AddSceneDiscovery 注册的服务发现名字，为空时只用配置表。", "type": "string", "default": "" },
+        "advertiseIP": { "description": "其他进程连接本进程 Scene 用的 IP，为空时用 innerBindIP。打开服务发现且 innerBindIP 是 0.0.0.0 或 :: 时必须填写。", "type": "string", "default": "" },
+        "options": { "description": "原样交给服务发现实现的参数，比如注册中心地址、命名空间。", "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "worlds": {
+      "description": "游戏世界（区服）和它们用到的数据库。至少一个。",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "description": "World 的 Id，必须唯一。", "type": "integer", "minimum": 0 },
+          "name": { "description": "World 的名字。", "type": "string", "minLength": 1 },
+          "namespaceId": { "description": "所属的 Namespace。只在接入 Control Center 时需要。", "type": "integer", "minimum": 0, "default": 0 },
+          "groupId": { "description": "所属的 WorldGroup。只在接入 Control Center 时需要。", "type": "integer", "minimum": 0, "default": 0 },
+          "databases": {
+            "description": "这个 World 的数据库。标了 default 的是默认库，都没标时第一个是默认库。",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "type"],
+              "properties": {
+                "name": { "description": "数据库名，同一个 World 内不能重复。", "type": "string", "minLength": 1 },
+                "type": { "description": "数据库类型。", "enum": ["MongoDB"] },
+                "connection": { "description": "连接字符串。不写时不连接这个数据库。带密码的连接串建议写成 \"${环境变量名}\"。", "type": "string" },
+                "default": { "description": "是否是默认库，一个 World 最多一个。", "type": "boolean", "default": false }
+              }
+            }
+          }
+        }
+      }
+    },
+    "machines": {
+      "description": "机器，以及每台机器上运行的进程和 Scene。至少一台。",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "outerIP", "outerBindIP", "innerBindIP", "processes"],
+        "properties": {
+          "id": { "description": "机器的 Id，大于 0 且唯一。", "type": "integer", "minimum": 1 },
+          "outerIP": { "description": "客户端连接用的 IP。", "type": "string" },
+          "outerBindIP": { "description": "对外监听时绑定的 IP。", "type": "string" },
+          "innerBindIP": { "description": "服务器之间通信时绑定的 IP。", "type": "string" },
+          "processes": {
+            "description": "这台机器上的进程。",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "scenes"],
+              "properties": {
+                "id": { "description": "进程的 Id，大于 0 且在整个配置里唯一。Release 模式用 --processId 指定启动哪一个。", "type": "integer", "minimum": 1 },
+                "namespaceId": { "description": "所属的 Namespace。只在接入 Control Center 时需要。", "type": "integer", "minimum": 0, "default": 0 },
+                "startupGroup": { "description": "启动分组，同一组的进程可以一起启动。不分组时不用写。", "type": "integer", "minimum": 0, "default": 0 },
+                "scenes": {
+                  "description": "这个进程里的 Scene。",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["id", "type", "innerPort"],
+                    "properties": {
+                      "id": { "description": "Scene 的 Id，大于 0 且在整个配置里唯一。它会编进实体的 Id 里，上线后不要改。", "type": "integer", "minimum": 1 },
+                      "type": { "description": "Scene 的类型，比如 Gate、Map、Chat。", "type": "string", "minLength": 1 },
+                      "world": { "description": "所属 World 的 Id。只配置了一个 World 时可以不写。", "type": "integer", "minimum": 0 },
+                      "innerPort": { "description": "服务器之间通信的端口。同一台机器上所有端口不能重复。", "type": "integer", "minimum": 1, "maximum": 65535 },
+                      "outer": {
+                        "description": "对客户端开放的网络。不对外的 Scene 不写这一项。",
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["protocol", "port"],
+                        "properties": {
+                          "protocol": { "description": "网络协议。", "enum": ["TCP", "KCP", "WebSocket", "HTTP"] },
+                          "port": { "description": "对外监听的端口。", "type": "integer", "minimum": 1, "maximum": 65535 }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

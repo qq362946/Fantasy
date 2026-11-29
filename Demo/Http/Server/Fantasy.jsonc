@@ -1,0 +1,33 @@
+{
+  // 编辑器按这个文件提供补全和检查，不影响运行。
+  "$schema": "../../../Packages/Server/Config/Fantasy.schema.json",
+
+  "worlds": [
+    {
+      "id": 1,
+      "name": "WorldA",
+      "databases": [
+        { "name": "fantasy_next", "type": "MongoDB" }
+      ]
+    }
+  ],
+
+  // 只有一个 Web Scene，用 HTTP 对外开放。浏览器打开 http://127.0.0.1:20001/api/demo/hello 试试。
+  // 每个 Scene 都要有 innerPort；要和别的 Scene 通信（scene.Messenger）时，还要在内网协议的定义里标注 Web 这种 Scene。
+  "machines": [
+    {
+      "id": 1,
+      "outerIP": "127.0.0.1",
+      "outerBindIP": "127.0.0.1",
+      "innerBindIP": "127.0.0.1",
+      "processes": [
+        {
+          "id": 1,
+          "scenes": [
+            { "id": 1, "world": 1, "type": "Web", "innerPort": 10001, "outer": { "protocol": "HTTP", "port": 20001 } }
+          ]
+        }
+      ]
+    }
+  ]
+}

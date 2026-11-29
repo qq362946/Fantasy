@@ -1,0 +1,193 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Fantasy.Network;
+using Fantasy.Network.KCP;
+using Fantasy.Network.Message;
+using Fantasy.Serialize;
+
+namespace Fantasy
+{
+    public sealed partial class Session
+    {
+        private static long _idCounter;
+        private static readonly Dictionary<long, Session> Sessions = new();
+    
+        private Session()
+        {
+            while (true)
+            {
+                if (Sessions.ContainsKey(++_idCounter))
+                {
+                    continue;
+                }
+
+                Id = _idCounter;
+                return;
+            }
+        }
+    
+        /// <summary>
+        /// 断开连接。
+        /// </summary>
+        public void Dispose()
+        {
+            Client.CheckMainThread();
+
+            if (IsDisposed)
+            {
+                return;
+            }
+
+            var context = Client.Context;
+            if (context == null)
+            {
+                // Client 已关闭：Close 时已经释放了所有 Session。
+                return;
+            }
+
+            context.Post(() =>
+            {
+                if (IsDisposed)
+                {
+                    return;
+                }
+            
+                var id = Id;
+                DisposeCore();
+                Sessions.Remove(id);
+            });
+        }
+    
+        private void DisposeCore()
+        {
+            if (_network != null)
+            {
+                _network.Dispose();
+                _network = null;
+            }
+            
+            Id = 0;
+            FailPendingCalls();
+            RaiseDisconnected();
+        }
+    
+        /// <summary>
+        /// 创建独立的 Session 并建立连接。只能在主线程调用。
+        /// </summary>
+        /// <param name="remoteAddress">服务器地址。</param>
+        /// <param name="networkProtocolType">网络协议。</param>
+        /// <param name="connectTimeout">连接超时时间（毫秒）。</param>
+        /// <param name="heartbeatInterval">心跳发送间隔（毫秒），要小于服务器的空闲超时时间（默认8000）；小于等于0时不发送心跳。</param>
+        /// <param name="heartbeatTimeout">超过这么久（毫秒）没有收到服务器的任何数据就断开，原因为 HeartbeatTimeout；小于等于0时不检测。</param>
+        public static async Task<Session> Connect(string remoteAddress, NetworkProtocolType networkProtocolType, int connectTimeout = 5000, int heartbeatInterval = 2000, int heartbeatTimeout = 8000)
+        {
+            Client.CheckMainThread();
+            var context = Client.Context;
+            if (context == null)
+            {
+                throw new ObjectDisposedException(typeof(Client).FullName);
+            }
+
+            // 程序集还没注册完时协议和消息处理器都不可用；注册失败时在这里抛出原因。
+            await Client.Initialized;
+
+            var session = new Session { RemoteAddress = remoteAddress };
+            var id = session.Id;
+            Sessions.Add(id, session);
+
+            try
+            {
+                // 初始化 protobuf 序列化器
+                session.ProtoBufSerialize = await new ProtoBufSerialize().Initialize(session);
+                // 初始化 网络消息分发器
+                session.MessageDispatcher = await new MessageDispatcher().Initialize(session);
+                // 初始化消息调度器
+                session.MessageScheduler = new ClientMessageScheduler(session);
+
+                switch (networkProtocolType)
+                {
+                    case NetworkProtocolType.TCP:
+                    {
+                        // Socket 回调在线程池线程上完成，网络层通过 context 把它们投递回主线程。
+                        session._network = new TCPClientNetwork(session, context);
+                        break;
+                    }
+                    case NetworkProtocolType.KCP:
+                    {
+                        session._network = new KCPClientNetwork(session, context);
+                        break;
+                    }
+                    case NetworkProtocolType.WebSocket:
+                    {
+                        session._network = new WebSocketClientNetwork(session, context);
+                        break;
+                    }
+                    default:
+                    {
+                        throw new NotSupportedException($"Unsupported network protocol: {networkProtocolType}.");
+                    }
+                }
+
+                await session._network.Connect(remoteAddress, connectTimeout);
+                // 连接期间 Client.Close 或 Dispose 了这个 Session。
+                if (session.IsDisposed)
+                {
+                    throw new ObjectDisposedException(nameof(Session));
+                }
+                
+                session.StartHeartbeat(heartbeatInterval, heartbeatTimeout);
+                return session;
+            }
+            catch
+            {
+                Sessions.Remove(id);
+
+                if (!session.IsDisposed)
+                {
+                    session.DisposeCore();
+                }
+
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// 当前所有 Session（Inspector 显示用）。
+        /// </summary>
+        public static IReadOnlyCollection<Session> All => Sessions.Values;
+
+        /// <summary>
+        /// 立即断开所有 Session，Disconnected 以 Local 原因触发。只能在主线程调用；Client.Close 会调用它。
+        /// </summary>
+        public static void CloseAll()
+        {
+            Client.CheckMainThread();
+
+            foreach (var (id, session) in Sessions.ToArray())
+            {
+                session.DisposeCore();
+                Sessions.Remove(id);
+            }
+        }
+
+        private void FailPendingCalls()
+        {
+            var pending = Callback.Values.ToArray();
+            Callback.Clear();
+
+            foreach (var task in pending)
+            {
+                try
+                {
+                    task.SetException(new ObjectDisposedException(nameof(Session)));
+                }
+                catch (Exception error)
+                {
+                    Log.Error(error);
+                }
+            }
+        }
+    }
+}

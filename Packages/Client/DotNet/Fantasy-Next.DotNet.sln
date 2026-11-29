@@ -1,0 +1,22 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fantasy-Next.DotNet", "DotNet\Fantasy-Next.DotNet.csproj", "{5389F3D7-A460-4A4D-9129-ED594E6FDAB4}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fantasy-Next.DotNet.SourceGenerator", "DotNet.SourceGenerator\Fantasy-Next.DotNet.SourceGenerator.csproj", "{99920938-566E-49B5-8207-8DF369E99C03}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{5389F3D7-A460-4A4D-9129-ED594E6FDAB4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5389F3D7-A460-4A4D-9129-ED594E6FDAB4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5389F3D7-A460-4A4D-9129-ED594E6FDAB4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5389F3D7-A460-4A4D-9129-ED594E6FDAB4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{99920938-566E-49B5-8207-8DF369E99C03}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{99920938-566E-49B5-8207-8DF369E99C03}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{99920938-566E-49B5-8207-8DF369E99C03}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{99920938-566E-49B5-8207-8DF369E99C03}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

@@ -1,207 +1,224 @@
-# Fantasy Framework 使用指南
+# Fantasy-Next 使用指南
 
-欢迎使用 Fantasy Framework！本指南将帮助你快速上手并深入了解框架的各个功能模块。
+欢迎使用 Fantasy-Next！本指南按**学习路径**和**功能模块**组织，先把框架装进你的项目并启动起来，再逐步掌握配置、网络通信、核心系统和进阶特性。
+
+> 📌 文档中出现的类型、方法、配置字段和命令行参数均以仓库源码为准。示例大多改写自 [`Demo/`](../Demo/) 和 [`Tests/`](../Tests/)，可以对照着运行。
 
 ---
 
 ## 📚 文档结构
 
-文档按照**学习路径**和**功能模块**组织，分为以下几个部分：
-
-### 🚀 [00-GettingStarted](00-GettingStarted/) - 快速入门
-
-新手必读，快速了解 Fantasy Framework 的基本使用。
-
-- ✅ [01-QuickStart-Server.md](00-GettingStarted/01-QuickStart-Server.md) - 服务器端快速开始
-  - 🎯 **推荐**: 使用 Fantasy CLI 脚手架工具快速创建项目
-  - 安装 Fantasy Framework (NuGet 或源码)
-  - 创建配置文件
-  - 推荐的项目结构
-  - ⚠️ **macOS/Linux 用户**: 如果安装 CLI 后无法使用命令，请查看 [Fantasy CLI 文档](../Fantasy.Packages/Fantasy.Cil/README.md) 配置 PATH
-
-- ✅ [02-QuickStart-Unity.md](00-GettingStarted/02-QuickStart-Unity.md) - Unity 客户端快速开始
-  - 安装 Fantasy.Unity 包
-  - 配置 Unity 环境
-  - 连接服务器示例
+| 部分 | 目录 | 内容 |
+|------|------|------|
+| 🚀 安装 | [00-Installation](00-Installation/) | 包一览与安装（NuGet / OpenUPM）、源码安装，各附 AI 安装提示词 |
+| ▶️ 启动 | [01-Startup](01-Startup/) | 用默认配置启动服务器、.NET 客户端、Unity 客户端 |
+| 🖥️ 服务器 | [02-Server](02-Server/) | 配置、启动、Scene 生命周期、日志、数据库 |
+| 🌐 网络通信 | [03-Networking](03-Networking/) | 协议、Session、消息处理器、服务器间通信、漫游、HTTP |
+| 🧩 核心系统 | [04-CoreSystems](04-CoreSystems/) | Entity、事件、定时器、FTask、协程锁、对象池 |
+| 🚧 进阶主题 | [05-Advanced](05-Advanced/) | 服务发现、程序集、源码生成器、热重载、Native AOT |
 
 ---
 
-### 📱 [01-Unity](02-Unity/) - Unity 客户端开发指南
+### 🚀 [00-Installation](00-Installation/) - 安装
 
-Unity 客户端开发的完整指南。
+两篇文末都有可直接交给 AI 编程助手的安装提示词。
 
-- ✅ [01-WritingStartupCode-Unity.md](02-Unity/01-WritingStartupCode-Unity.md) - Unity 启动代码编写
-    - Unity 与 .NET 的差异
-    - 基础 Unity 启动流程
-    - HybridCLR 热更新环境配置
-    - 常见问题解答
-- ✅ [02-FantasyRuntime.md](02-Unity/02-FantasyRuntime.md) - FantasyRuntime 组件使用指南
-    - FantasyRuntime 组件模式详解
-    - Runtime 静态类模式详解
-    - 多实例管理
-    - 最佳实践
+- ✅ [01-Package.md](00-Installation/01-Package.md) - 通过包管理器安装：各包的名字、用途与要求；NuGet 安装服务器和 .NET 客户端，OpenUPM 安装 Unity 客户端
+- ✅ [02-Source.md](00-Installation/02-Source.md) - 通过源码安装：`ProjectReference` 与 Unity 本地路径引用，便于调试和修改框架
 
 ---
 
-### 🖥️ [02-Server](01-Server/) - 服务器端开发指南
+### ▶️ [01-Startup](01-Startup/) - 启动
 
-服务器端完整的开发指南，从配置到启动，从基础到进阶。
+装好之后先跑起来。每篇给出一个默认例子并解释为什么这样写，细节再链接到后面的章节。
 
-- ✅ [01-ServerConfiguration.md](01-Server/01-ServerConfiguration.md) - Fantasy.config 配置文件详解
-  - ID生成策略和基础运行参数
-  - Control Center与服务发现配置
-  - 本地模式、远程配置和本地回退
-  - 网络配置 (network)
-  - 会话配置 (session)
-  - 机器、进程、世界、场景配置
-
-- ✅ [02-WritingStartupCode.md](01-Server/02-WritingStartupCode.md) - 编写启动代码
-  - AssemblyHelper 的作用和实现
-  - ModuleInitializer 与 Source Generator
-  - 服务器启动代码编写
-  - 常见问题解答
-
-- ✅ [03-CommandLineArguments.md](01-Server/03-CommandLineArguments.md) - 命令行参数配置
-  - 命令行参数说明 (RuntimeMode, ProcessId, ProcessType, StartupGroup)
-  - 开发环境配置 (launchSettings.json)
-  - 生产环境配置 (Shell, systemd, Docker)
-  - 常用启动场景
-
-- ✅ [04-OnCreateScene.md](01-Server/04-OnCreateScene.md) - OnCreateScene 事件使用指南
-  - OnCreateScene 事件触发时机
-  - 创建事件处理器
-  - 常见使用场景（组件挂载、配置加载、定时任务）
-  - 最佳实践
-
-- ✅ [09-EntryInitializeHook.md](01-Server/09-EntryInitializeHook.md) - Entry 初始化钩子使用指南
-  - IEntryInitializeHook 接口说明和执行时机
-  - 与 OnCreateScene 的区别
-  - 适用场景（配置验证、数据库检查、外部服务验证）
-  - 创建初始化钩子的完整示例
-  - 错误处理和最佳实践
-
-- ✅ [05-ConfigUsage.md](01-Server/05-ConfigUsage.md) - 配置系统使用指南
-    - 机器配置 (MachineConfig)
-    - 进程配置 (ProcessConfig)
-    - 世界配置 (WorldConfig)
-    - 场景配置 (SceneConfig)
-    - Source Generator 自动生成的代码 (SceneType、DatabaseName)
-
-- ✅ [06-LogSystem.md](01-Server/06-LogSystem.md) - 日志系统使用指南
-    - 使用内置 NLog 扩展
-    - 实现自定义日志系统
-    - 将日志系统注册到框架
-    - 日志 API 使用和最佳实践
-
-- ✅ [07-NetworkProtocol.md](01-Server/07-NetworkProtocol.md) - 网络协议目录结构说明
-    - NetworkProtocol 目录获取方式
-    - Outer 和 Inner 协议文件夹
-    - 协议接口类型 (IMessage, IRequest/IResponse, IRouteMessage 等)
-    - 协议定义规范和支持的数据类型
-    - RouteType 和 RoamingType 配置
-
-- ✅ [08-NetworkProtocolExporter.md](01-Server/08-NetworkProtocolExporter.md) - 网络协议导出工具使用指南
-    - 导出工具获取方式 (Fantasy CLI、已编译工具、源码编译)
-    - ExporterSettings.json 配置文件详解
-    - 交互式运行和命令行参数运行
-    - 生成的代码结构 (协议类、OpCode、Helper 扩展方法)
-    - 自定义代码模板和错误检测
-    - 团队协作和 CI/CD 集成最佳实践
+- ✅ [01-Server.md](01-Startup/01-Server.md) - 启动服务器：入口代码、默认 `Fantasy.jsonc` 解读、启动日志、部署时的启动方式
+- ✅ [02-DotNetClient.md](01-Startup/02-DotNetClient.md) - 启动 .NET 客户端：`Client.Run`、连接 Gate
+- ✅ [03-Unity.md](01-Startup/03-Unity.md) - 启动 Unity 客户端：`Client.Start`、挂到场景并连接
 
 ---
 
-### 🌐 [03-Networking](03-Networking/) - 网络通信基础
+### 🖥️ [02-Server](02-Server/) - 服务器开发
 
-掌握客户端与服务器之间的通信机制，是 Fantasy 开发的核心技能。
+从配置到启动，从 Scene 到数据库，服务器端开发的基础设施。
 
-- ✅ [01-Session.md](03-Networking/01-Session.md) - Session 使用指南
-  - Session 的获取方式（客户端和服务器端）
-  - 发送单向消息 - Send()
-  - 发送 RPC 请求 - Call()
-  - Session 生命周期管理
-  - 心跳和超时配置
-  - 完整的通信示例和最佳实践
+- ✅ [01-Configuration.md](02-Server/01-Configuration.md) - `Fantasy.jsonc` 配置详解
+  - 文件与加载规则，带注释的全部字段
+  - Id 与端口规则，环境变量 `${NAME}`
+  - 多机多进程部署示例，在代码里读取配置，启动报错
 
-- ✅ [02-MessageHandler.md](03-Networking/02-MessageHandler.md) - 消息处理器实现指南
-  - Message&lt;T&gt; - 处理单向消息
-  - MessageRPC&lt;TRequest, TResponse&gt; - 处理 RPC 请求
-  - Handler 自动注册机制（Source Generator）
-  - Reply() 方法的使用
-  - 错误处理和异常管理
-  - 完整的业务场景示例
+- ✅ [02-CommandLine.md](02-Server/02-CommandLine.md) - 命令行参数与部署
+  - 命令行参数：`--runtimeMode`、`--pid`、`--startupGroup`、`--config`、`--discovery`
+  - 启动哪些进程，开发 / 生产环境启动
+  - 优雅关闭、处理 SIGTERM、退出码
 
----
+- ✅ [03-SceneAndLifecycle.md](02-Server/03-SceneAndLifecycle.md) - Scene 与生命周期
+  - Scene 从配置来（不支持运行时新增 Scene）
+  - 线程模型：每个 Scene 单线程运行
+  - `SceneLifecycle`：`OnCreate` 在开始监听前完成，`OnDestroy` 在释放时最先执行
+  - 常用成员：基本信息、组件、实体表、调度器
 
-### 🚧 [04-Advanced](04-Advanced/) - 进阶主题
+- ✅ [04-Logging.md](02-Server/04-Logging.md) - 日志系统
+  - 写日志：各级别、调用栈、异常
+  - 实现 `ILog` 接入自定义日志（以 Serilog 为例）
+  - HTTP 服务的日志转发
+  - 客户端的日志
 
-深入探索 Fantasy Framework 的高级特性和最佳实践。
-
-#### 核心系统
-- ✅ [01-ECS.md](04-Advanced/CoreSystems/01-ECS.md) - Entity-Component-System 详解
-- ✅ [02-ISupportedMultiEntity.md](04-Advanced/CoreSystems/02-ISupportedMultiEntity.md) - 多实例组件详解
-- ✅ [03-Scene.md](04-Advanced/CoreSystems/03-Scene.md) - Scene 和 SubScene 使用
-- ✅ [04-Event.md](04-Advanced/CoreSystems/04-Event.md) - Event 系统使用指南
-
-#### 数据持久化
-- ✅ [05-Database.md](04-Advanced/Database/14-Database.md) - MongoDB 集成和使用
-- ✅ [06-SeparateTable.md](04-Advanced/Database/16-SeparateTable.md) - SeparateTable 分表存储详解
-
-#### 网络开发
-- ✅ [07-Address消息.md](04-Advanced/NetworkDevelopment/06-Address消息.md) - Address 消息 - 服务器间实体通信
-- ✅ [08-Roaming.md](04-Advanced/NetworkDevelopment/08-Roaming.md) - Roaming 漫游消息 - 分布式实体路由
-- ✅ [09-SphereEvent.md](04-Advanced/NetworkDevelopment/09-SphereEvent.md) - SphereEvent 跨服域事件系统
-- ✅ [10-HttpServerConfiguration.md](04-Advanced/NetworkDevelopment/10-HttpServerConfiguration.md) - HTTP 服务器配置事件使用指南
-- ✅ [11-ServiceDiscovery.md](04-Advanced/NetworkDevelopment/11-ServiceDiscovery.md) - 服务发现使用指南
-  - Control Center拓扑配置与服务器启动
-  - Namespace、WorldGroup和World范围查询
-  - SubScene即时注册、按父Scene发现、Address路由与主动下线
-  - 随机选择、Rendezvous Hash和Address消息调用
-  - 自动注册、批量心跳、租约、缓存与故障恢复
-
-#### 高级特性
-- ✅ [11-Timer.md](04-Advanced/CoreSystems/11-Timer.md) - Timer 系统使用指南
-- ✅ [12-EventAwaiter.md](04-Advanced/CoreSystems/12-EventAwaiter.md) - EventAwaiter 类型化异步等待系统
-
-#### 部署运维
-- ✅ [14-Deployment.md](04-Advanced/14-Deployment.md) - Kubernetes 服务器部署指南
-  - Pod 专属 DNS 与 `innerBindIP`
-  - StatefulSet、Headless Service 与 `publishNotReadyAddresses`
-  - TCP/KCP、WebSocket、HTTP 的 Service 配置
-  - 多副本、Control Center 与网络安全检查
-
-#### 示例项目
-- [ ] 31-ExampleConsole.md - Console 应用示例解析
-- [ ] 32-ExampleServer.md - Server 应用示例解析
-
-#### 常见问题
-- [ ] FAQ.md - 常见问题解答
-- [ ] Troubleshooting.md - 故障排查指南
+- ✅ [05-Database.md](02-Server/05-Database.md) - 数据库（MongoDB）
+  - 按 World 配置数据库，在 Scene 中拿到数据库
+  - `[EntitySerialize(Database = true)]` 让实体可以保存
+  - `IDatabase` 按 Id 增删改查，`MongoDatabase` 按条件查询
+  - 分表 `[SeparateTable]`，`MongoDatabaseLifecycle` 自定义 MongoClient
 
 ---
 
-### 🤖 [05-AI](05-AI/) - AI 赋能与 Skill 使用
+### 🌐 [03-Networking](03-Networking/) - 网络通信
 
-面向 Claude、Codex、OpenCode、OpenClaw 等 AI Agent 的 Fantasy 开发支持说明。
+客户端与服务器、服务器与服务器之间的通信机制，是 Fantasy-Next 开发的核心技能。
 
-- ✅ [01-FantasySkill.md](05-AI/01-FantasySkill.md) - Fantasy AI Skill 与 Vibe Coding 指南
-  - Fantasy 的 AI 赋能介绍
-  - 为什么 Fantasy 适合 Vibe Coding
-  - 常见 AI 使用场景和示例提问方式
-  - Skill 安装说明入口
+- ✅ [01-Protocol.md](03-Networking/01-Protocol.md) - 网络协议定义
+  - 网络协议是什么：客户端与服务器、服务器与服务器之间沟通的语言
+  - Outer 与 Inner 两种协议，协议目录结构
+  - 消息与接口、`option (NetworkProtocol)` 归属声明
+  - 字段类型、枚举、`RoamingType.conf`
+
+- ✅ [02-ProtocolExport.md](03-Networking/02-ProtocolExport.md) - 协议导出工具
+  - ProtocolExport 命令行导出，生成的文件
+  - OpCode 与缓存文件
+  - 使用生成的代码：客户端扩展方法、服务器处理器
+  - ProtocolEditor 可视化编辑器
+
+- ✅ [03-Session.md](03-Networking/03-Session.md) - Session 与客户端通信
+  - 选择协议：TCP / KCP / WebSocket / HTTP
+  - 服务器端 Session：推送、广播、连接状态、断线处理
+  - 心跳与空闲超时
+  - 客户端 Session：`Send` / `Call`、线程、`Disconnected` 断线事件，Unity 差异
+
+- ✅ [04-MessageHandler.md](03-Networking/04-MessageHandler.md) - 消息处理器
+  - 选基类与通用规则，`[Message]` 特性
+  - 外网：`Message<T>`、`MessageRPC<TRequest, TResponse>`
+  - 内网：`Peer` 与 `PeerRPC`；漫游：`Roaming` 与 `RoamingRPC`
+  - 客户端推送处理器
+  - 错误码与异常，缺处理器会断开连接
+
+- ✅ [05-InnerMessaging.md](03-Networking/05-InnerMessaging.md) - 服务器间通信（PeerMessenger）
+  - 内网协议的归属：两端都要写进 `option (NetworkProtocol)`
+  - 找到目标 peerId，`Send` 与 `Call`
+  - 超时、断线与错误处理，本地投递与 TCP
+
+- ✅ [06-Roaming.md](03-Networking/06-Roaming.md) - 漫游与传送
+  - 漫游是什么：roamingId、roamingType、RoamingContext、Terminus
+  - Gate 打开路由（`BindRoaming`、`OpenRoute`），断线重连与顶号
+  - 目标 Scene 处理消息与推送，`TerminusLifecycle` 与 `BindEntity`
+  - `Terminus.Transfer` 传送，`RoamingLifecycle` 处理路由损坏
+  - 服务器内部发给玩家，`roaming` 配置与错误码
+
+- ✅ [07-Http.md](03-Networking/07-Http.md) - HTTP 服务
+  - 配置 Web Scene，启动时机
+  - 编写 ASP.NET Core 控制器，Action 在 Scene 线程上执行
+  - `HttpLifecycle`：注册服务与中间件
+  - 从 Web 调用其他 Scene，热重载、日志与关闭
 
 ---
 
-### 全栈开发路径 🌐
+### 🧩 [04-CoreSystems](04-CoreSystems/) - 核心系统
 
-如果你需要**同时开发服务器端和客户端**，建议：
+业务逻辑的组织方式和常用基础设施。
 
-1. 先学习服务器端快速入门
-2. 再学习 Unity 客户端快速入门
-3. 深入学习服务器端配置和启动
-4. 学习网络协议定义和导出
-5. **学习网络通信基础（Session 和 MessageHandler）**
-6. 深入学习客户端启动和网络通信
-7. 学习进阶主题（ECS、分布式、数据库、性能优化）
+- ✅ [01-Entity.md](04-CoreSystems/01-Entity.md) - Entity 实体与组件
+  - 可选：不学也能使用框架，用到 Scene / Session 组件、数据库、传送时再看
+  - 定义、创建与销毁实体，组件
+  - 实体 Id 与 PeerId，`EntityReference` 安全引用
+  - 生命周期系统：`AwakeSystem`、`UpdateSystem`、`DestroySystem` 等
+  - 序列化：`[EntitySerialize]`
+
+- ✅ [02-Event.md](04-CoreSystems/02-Event.md) - 事件系统
+  - 定义事件、写处理器、发布，`Publish` 与 `PublishAsync` 两条通道
+  - `[Event]` 特性与处理器规则，执行规则
+  - 用实体做事件数据，热重载
+
+- ✅ [03-EventAwaiter.md](04-CoreSystems/03-EventAwaiter.md) - EventAwaiter
+  - 在异步流程中等待某件事：`Wait` / `Notify`，超时与取消
+  - 广播、不缓存等规则，等某一个对象
+  - 和事件系统怎么选
+
+- ✅ [04-Timer.md](04-CoreSystems/04-Timer.md) - 定时器
+  - 异步等待：`WaitAsync` / `WaitTillAsync`
+  - 一次性定时器 `OnceTimer` / `OnceTillTimer`，重复定时器 `RepeatedTimer`
+  - 事件型定时器 `OnceTimer<T>` / `RepeatedTimer<T>`，取消定时器 `Remove`
+  - 绝对时间与 `TimerNow`，运行机制，Scene 关闭时的行为
+  - 实体上的定时器，客户端的定时器
+
+- ✅ [05-FTask.md](04-CoreSystems/05-FTask.md) - FTask 异步
+  - FTask 用法与 `Task` 的区别，手动完成 `Create` + `SetResult`
+  - `Coroutine()`：启动但不等待；`WaitAll` / `WaitAny`
+  - `FCancellationToken` 取消等待
+
+- ✅ [06-CoroutineLock.md](04-CoreSystems/06-CoroutineLock.md) - 协程锁
+  - 为什么单线程也需要锁，`WaitCoroutineLock` 的用法和行为
+  - `ReleaseCoroutineLock`，独立的协程锁对象
+
+- ✅ [07-ObjectPool.md](04-CoreSystems/07-ObjectPool.md) - 对象池与内存
+  - `ObjectPool<T>`、`ObjectRuntimeTypePool`，线程模型
+  - 池化集合 `PooledList` 等，集合池 `ListPool` 等，`OneToManyList`
+  - 框架中的池化对象，客户端差异
+
+---
+
+### 🚧 [05-Advanced](05-Advanced/) - 进阶主题
+
+- ✅ [01-SceneDiscovery.md](05-Advanced/01-SceneDiscovery.md) - 服务发现
+  - 配置表模式与注册中心模式，入门可跳过
+  - `discovery` 配置节与 `Host.AddSceneDiscovery`
+  - `SceneDirectory` 查找 Scene，`SceneDiscoveryLifecycle` 上线与下线通知
+  - 实现 `ISceneDiscovery`，生产级实现要点（以 Consul 为例）
+
+- ✅ [02-Assembly.md](05-Advanced/02-Assembly.md) - 程序集
+  - 初始化程序集：`Initialize` / `Unregister`
+  - `[Collectible]` 按基类收集类型
+  - `IAssemblyLifecycle`：跟随程序集加载和卸载，客户端
+
+- ✅ [03-SourceGenerator.md](05-Advanced/03-SourceGenerator.md) - 源码生成器
+  - 生成条件、生成了什么，编译期报错 `FANTASY001` ~ `004`
+  - 禁用源码生成，Native AOT
+
+- ✅ [04-HotReload.md](05-Advanced/04-HotReload.md) - 热重载
+  - 原理与加载器，项目结构与代码划分
+  - 各部分在热重载时的表现，限制
+
+---
+
+## 🧭 推荐学习路径
+
+### 服务器开发者 🖥️
+
+1. [通过包管理器安装](00-Installation/01-Package.md) —— 用 NuGet 接入，需要改框架时看 [通过源码安装](00-Installation/02-Source.md)
+2. [启动服务器](01-Startup/01-Server.md) —— 用默认配置跑起来
+3. [Fantasy.jsonc 配置详解](02-Server/01-Configuration.md) → [命令行参数与部署](02-Server/02-CommandLine.md)
+4. [Scene 与生命周期](02-Server/03-SceneAndLifecycle.md) —— 理解单线程 Scene 模型
+5. [网络协议定义](03-Networking/01-Protocol.md) → [协议导出工具](03-Networking/02-ProtocolExport.md) → [消息处理器](03-Networking/04-MessageHandler.md)
+6. [Entity 实体与组件](04-CoreSystems/01-Entity.md)（可跳过）→ [FTask 异步](04-CoreSystems/05-FTask.md) → [协程锁](04-CoreSystems/06-CoroutineLock.md) → [定时器](04-CoreSystems/04-Timer.md)
+7. [服务器间通信](03-Networking/05-InnerMessaging.md) → [漫游与传送](03-Networking/06-Roaming.md)
+8. [数据库](02-Server/05-Database.md)、[HTTP 服务](03-Networking/07-Http.md)、[服务发现](05-Advanced/01-SceneDiscovery.md) 按需阅读
+
+### 客户端开发者 📱
+
+1. [通过包管理器安装](00-Installation/01-Package.md)（.NET 客户端）或 [通过包管理器安装 · Unity 客户端](00-Installation/01-Package.md#unity-客户端)
+2. [启动 .NET 客户端](01-Startup/02-DotNetClient.md) 或 [启动 Unity 客户端](01-Startup/03-Unity.md)
+3. [网络协议定义](03-Networking/01-Protocol.md)、[协议导出工具](03-Networking/02-ProtocolExport.md) —— 只需关注 Outer 协议和客户端导出
+4. [Session 与客户端通信](03-Networking/03-Session.md) —— 连接、心跳、断线
+5. [消息处理器](03-Networking/04-MessageHandler.md) 中的「客户端推送处理器」
+6. [定时器](04-CoreSystems/04-Timer.md)、[日志系统](02-Server/04-Logging.md) 中的客户端小节
+
+### 全栈开发者 🌐
+
+1. [通过包管理器安装](00-Installation/01-Package.md) 服务器和 .NET 客户端，按 [启动服务器](01-Startup/01-Server.md) → [启动 .NET 客户端](01-Startup/02-DotNetClient.md) 跑通端到端
+2. [配置](02-Server/01-Configuration.md) → [命令行与部署](02-Server/02-CommandLine.md) → [Scene 与生命周期](02-Server/03-SceneAndLifecycle.md)
+3. [协议](03-Networking/01-Protocol.md) → [导出工具](03-Networking/02-ProtocolExport.md) → [Session](03-Networking/03-Session.md) → [消息处理器](03-Networking/04-MessageHandler.md)
+4. [核心系统](04-CoreSystems/) 全部七篇
+5. [服务器间通信](03-Networking/05-InnerMessaging.md) → [漫游与传送](03-Networking/06-Roaming.md)
+6. 需要 Unity 时再读 [通过包管理器安装 · Unity 客户端](00-Installation/01-Package.md#unity-客户端)
+7. [进阶主题](05-Advanced/)：服务发现、热重载、Native AOT
 
 ---
 
@@ -209,24 +226,25 @@ Unity 客户端开发的完整指南。
 
 如果你想为文档做出贡献，请遵循以下规范：
 
-- ✅ 使用清晰的标题和章节划分
-- ✅ 提供完整的代码示例
-- ✅ 包含实际的使用场景
-- ✅ 添加必要的注意事项和最佳实践
-- ✅ 文档命名遵循现有规范
+- ✅ 每个类型、方法、配置字段都先在源码中确认，签名保持一致
+- ✅ 提供完整的代码示例（含 `using` 与类声明），优先改写自 `Demo/` 和 `Tests/`
+- ✅ 包含注意事项、最佳实践与常见问题
+- ✅ 文档内链接使用相对路径，引用源码时给出相对仓库根的路径
 
 ### 文档命名规范
 
-- **快速入门**: `00-GettingStarted/XX-文档名.md`
-- **服务器端**: `01-Server/XX-文档名.md`
-- **客户端**: `02-Unity/XX-文档名.md`
-- **网络通信**: `03-Networking/XX-文档名.md`
-- **进阶主题**: `04-Advanced/XX-文档名.md`
+- **安装**：`00-Installation/XX-文档名.md`
+- **启动**：`01-Startup/XX-文档名.md`
+- **服务器**：`02-Server/XX-文档名.md`
+- **网络通信**：`03-Networking/XX-文档名.md`
+- **核心系统**：`04-CoreSystems/XX-文档名.md`
+- **进阶主题**：`05-Advanced/XX-文档名.md`
 
 ---
 
 ## 🔗 相关资源
 
-- **GitHub**: https://github.com/qq362946/Fantasy
-- **官方网站**: https://www.code-fantasy.com/
-- **问题反馈**: https://github.com/qq362946/Fantasy/issues
+- **项目主页**：[README](../README.md)
+- **GitHub**：https://github.com/qq362946/Fantasy
+- **官方网站**：https://www.code-fantasy.com/
+- **问题反馈**：https://github.com/qq362946/Fantasy/issues

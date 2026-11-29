@@ -1,0 +1,44 @@
+{
+  // 编辑器按这个文件提供补全和检查，不影响运行。
+  "$schema": "./Fantasy.schema.json",
+
+  // 游戏世界（区服）和它用到的数据库。
+  "worlds": [
+    {
+      "id": 1,
+      "name": "WorldA",
+      "databases": [
+        // 加上 "connection" 才会连接；带密码的连接串写成 "${环境变量名}"，从环境变量里取。
+        { "name": "fantasy_next", "type": "MongoDB" }
+      ]
+    }
+  ],
+
+  // 机器 → 进程 → Scene。
+  // 只有 Gate 对客户端开放，所以只有它写了 outer；Scene 的 id 会编进实体的 Id 里，上线后不要改。
+  "machines": [
+    {
+      "id": 1,
+      "outerIP": "127.0.0.1",
+      "outerBindIP": "127.0.0.1",
+      "innerBindIP": "127.0.0.1",
+      "processes": [
+        {
+          "id": 1,
+          "scenes": [
+            { "id": 1, "world": 1, "type": "Gate", "innerPort": 10001, "outer": { "protocol": "TCP", "port": 20000 } },
+            { "id": 2, "world": 1, "type": "Map", "innerPort": 10002 },
+            { "id": 3, "world": 1, "type": "Chat", "innerPort": 10003 },
+            // 第二个 Map：演示 Terminus 在两个 Map 之间传送。
+            { "id": 4, "world": 1, "type": "Map", "innerPort": 10004 }
+          ]
+        }
+      ]
+    }
+  ]
+
+  // 运行参数都有默认值，需要调整时再加，比如：
+  //   "network": { "maxMessageSize": 1048560 },
+  //   "session": { "idleTimeout": 8000, "idleInterval": 5000 },
+  //   "roaming": { "migrateTimeout": 10000, "maxPendingPackets": 256 }
+}

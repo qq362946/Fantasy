@@ -1,0 +1,28 @@
+{
+  "name": "com.fantasy.unity",
+  "version": "1.0.0",
+  "displayName": "Fantasy Next",
+  "description": "Unity client for the Fantasy Next framework: TCP sessions, RPC calls, server push messages and roaming, with protocols and message handlers registered by a source generator. Network callbacks, message handlers and timers all run on the Unity main thread, so handlers can use Unity objects directly.\n\nTo run the source generator on your own assemblies, add FANTASY to Scripting Define Symbols, or put a csc.rsp containing -define:FANTASY next to your assembly definition.",
+  "unity": "2022.3",
+  "unityRelease": "62f1",
+  "license": "MIT",
+  "documentationUrl": "https://github.com/qq362946/Fantasy",
+  "keywords": [
+    "fantasy",
+    "network",
+    "networking",
+    "tcp",
+    "rpc",
+    "protobuf",
+    "multiplayer",
+    "client"
+  ],
+  "author": {
+    "name": "初见",
+    "email": "362946@qq.com",
+    "url": "https://github.com/qq362946/Fantasy"
+  },
+  "dependencies": {
+    "com.unity.nuget.newtonsoft-json": "3.2.1"
+  }
+}

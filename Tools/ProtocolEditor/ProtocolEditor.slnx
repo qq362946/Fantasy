@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="ProtocolEditor.csproj" />
+  <Project Path="IconGenerator/IconGenerator.csproj" />
+  <Project Path="../ProtocolExport/ProtocolExport/ProtocolExport.csproj" />
+</Solution>

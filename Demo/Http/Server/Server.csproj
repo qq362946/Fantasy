@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>disable</Nullable>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <DefineConstants>TRACE;FANTASY</DefineConstants>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <!-- Fantasy-Next.Server 已经引用了 ASP.NET Core，这里不用再加。 -->
+      <ProjectReference Include="..\..\..\Packages\Server\Fantasy-Next.Server\Fantasy-Next.Server.csproj" />
+      <ProjectReference Include="..\..\..\Packages\Server\Fantasy-Next.SourceGenerator\Fantasy-Next.SourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" SetTargetFramework="TargetFramework=netstandard2.0" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <None Update="Fantasy.jsonc">
+        <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+        <CopyToPublishDirectory>Always</CopyToPublishDirectory>
+      </None>
+    </ItemGroup>
+
+</Project>

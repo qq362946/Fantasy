@@ -1,0 +1,26 @@
+{
+    "name": "Fantasy-Next.Demo.Tests.EditMode",
+    "rootNamespace": "",
+    "references": [
+        "Fantasy-Next.Demo",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "Fantasy-Next.Unity.Editor",
+        "Fantasy-Next.Unity"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

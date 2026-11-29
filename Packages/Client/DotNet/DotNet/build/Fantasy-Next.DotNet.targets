@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <!-- 打包到 build/ 和 buildTransitive/：直接或间接引用 Fantasy-Next.DotNet 的项目都会加载。 -->
+
+  <PropertyGroup>
+    <!-- Source Generator 只给定义了 FANTASY 的项目生成代码。 -->
+    <DefineConstants>$(DefineConstants);FANTASY</DefineConstants>
+  </PropertyGroup>
+
+  <!-- NuGet 默认不把 analyzers 传给间接引用的项目，这里补上；直接引用已经有了就不重复加。 -->
+  <Target Name="_FantasyNextDotNetAnalyzer" BeforeTargets="CoreCompile">
+    <ItemGroup Condition="'@(Analyzer->AnyHaveMetadataValue('Filename', 'Fantasy-Next.DotNet.SourceGenerator'))' != 'true'">
+      <Analyzer Include="$(MSBuildThisFileDirectory)../analyzers/dotnet/cs/Fantasy-Next.DotNet.SourceGenerator.dll" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -1,0 +1,44 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fantasy-Next.SourceGenerator", "Packages\SourceGenerator\Fantasy-Next.SourceGenerator.csproj", "{03136B3F-ED0D-42DD-AAD3-2825174418FE}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fantasy.Core", "Packages\Core\Fantasy.Core.csproj", "{D307A5E9-5FEE-47DA-917C-342E40587754}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "ThirdParty", "ThirdParty", "{38CE8EDC-688B-4AA6-9985-7E156B1FE2FE}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NativeCollections", "Packages\ThirdParty\NativeCollections\NativeCollections.csproj", "{159E9A19-668B-4433-9E94-FE811DCCFB84}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Net", "Net", "{03086CB8-C967-45B0-907D-46FA25E9C696}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fantasy.Network", "Packages\Net\Network\Fantasy.Network.csproj", "{800E91B0-960F-40C1-88B9-339786E1B1FD}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Unity", "Unity", "{BE099353-812D-47EC-B0C6-A014A638FB12}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{03136B3F-ED0D-42DD-AAD3-2825174418FE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{03136B3F-ED0D-42DD-AAD3-2825174418FE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{03136B3F-ED0D-42DD-AAD3-2825174418FE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{03136B3F-ED0D-42DD-AAD3-2825174418FE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D307A5E9-5FEE-47DA-917C-342E40587754}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D307A5E9-5FEE-47DA-917C-342E40587754}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D307A5E9-5FEE-47DA-917C-342E40587754}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D307A5E9-5FEE-47DA-917C-342E40587754}.Release|Any CPU.Build.0 = Release|Any CPU
+		{159E9A19-668B-4433-9E94-FE811DCCFB84}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{159E9A19-668B-4433-9E94-FE811DCCFB84}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{159E9A19-668B-4433-9E94-FE811DCCFB84}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{159E9A19-668B-4433-9E94-FE811DCCFB84}.Release|Any CPU.Build.0 = Release|Any CPU
+		{800E91B0-960F-40C1-88B9-339786E1B1FD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{800E91B0-960F-40C1-88B9-339786E1B1FD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{800E91B0-960F-40C1-88B9-339786E1B1FD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{800E91B0-960F-40C1-88B9-339786E1B1FD}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{159E9A19-668B-4433-9E94-FE811DCCFB84} = {38CE8EDC-688B-4AA6-9985-7E156B1FE2FE}
+		{800E91B0-960F-40C1-88B9-339786E1B1FD} = {03086CB8-C967-45B0-907D-46FA25E9C696}
+	EndGlobalSection
+EndGlobal
