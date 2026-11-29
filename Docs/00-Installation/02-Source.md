@@ -78,11 +78,26 @@ Work/
 
 ## 3. Unity 项目
 
-在 `Packages/manifest.json` 的 `dependencies` 里用本地路径引用。路径从 Unity 项目的 `Packages/` 目录算起，下例对应 Unity 项目与 `FantasyNext/` 同在 `Work/` 下的情况，按你的实际位置修改：
+在 `Packages/manifest.json` 的 `dependencies` 里用本地路径引用。路径从 Unity 项目的 `Packages/` 目录算起，按你的实际位置修改：
 
 ```json
-"com.fantasy.unity": "file:../../FantasyNext/Packages/Client/Unity"
+"com.fantasy.next.unity": "file:../../FantasyNext/Packages/Client/Unity"
 ```
+
+保存后回到 Unity 编辑器。依赖解析完成后，在 Unity 自动更新的 `Packages/packages-lock.json` 中查看对应条目，确认 `source` 为 `"local"`，`version` 与上面的本地路径一致。
+
+```json
+"com.fantasy.next.unity": {
+  "version": "file:../../FantasyNext/Packages/Client/Unity",
+  "depth": 0,
+  "source": "local",
+  "dependencies": {
+    "com.unity.nuget.newtonsoft-json": "3.2.1"
+  }
+}
+```
+
+使用 Git 时，将更新后的 `packages-lock.json` 与 `manifest.json` 一起提交。
 
 之后注册程序集的步骤与包管理器方式相同，见 [通过包管理器安装 · Unity 客户端](01-Package.md#unity-客户端)。
 

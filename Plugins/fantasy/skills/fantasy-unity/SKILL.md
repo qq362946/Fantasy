@@ -17,7 +17,7 @@ Unity 客户端是框架 .NET 客户端的 Unity 版本，收发消息的写法�
 
 ## 1. 安装
 
-先检查：Unity 版本不低于 2022.3.62f1（看 `ProjectSettings/ProjectVersion.txt`），`Packages/manifest.json` 里是不是已经有 `com.fantasy.unity`。
+先检查：Unity 版本不低于 2022.3.62f1（看 `ProjectSettings/ProjectVersion.txt`），`Packages/manifest.json` 里是不是已经有 `com.fantasy.next.unity`。
 
 在 `Packages/manifest.json` 里**追加**（已有 `scopedRegistries` 或 `dependencies` 时只加条目，不要覆盖原有内容）：
 
