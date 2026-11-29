@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="Packages/Server/Fantasy-Next.Server/icon.png" width="104" height="104" alt="Fantasy-Next 项目标志" />
+
 # Fantasy-Next
 
 **🤖 最适合 AI 开发的 C# 游戏网络框架**
@@ -21,7 +23,7 @@
 
 ## ⭐ Fantasy-Next 是什么？
 
-Fantasy-Next 是 [Fantasy](https://github.com/qq362946/Fantasy) 的新一代版本：一个基于 **.NET 10 / 11** 的**零反射、高性能 C# 游戏服务器框架**，目前配套 **.NET 客户端**与 **Unity 客户端**。
+Fantasy-Next 是Fantas 的新一代版本：一个基于 **.NET 10 / 11** 的**零反射、高性能 C# 游戏服务器框架**，目前配套 **.NET 客户端**与 **Unity 客户端**。
 
 服务器被划分为一个个 **Scene**（Gate、Map、Chat……），每个 Scene 在**自己的线程**上运行，业务代码像写单线程程序一样简单；协议、消息处理器、实体系统的注册代码全部由**源码生成器在编译期生成**，没有运行时反射扫描。
 
@@ -377,7 +379,7 @@ Fantasy-Next 不是 Fantasy 的增量升级，API 有较大变化，**不能直�
 | 平台 | 状态 | 说明 |
 |------|------|------|
 | 🖥️ **Windows / 🐧 Linux / 🍎 macOS 服务器** | ✅ 支持 | `Fantasy-Next.Server`，.NET 10 / 11 |
-| 🚀 **Native AOT** | ✅ 支持 | 见 [Native AOT](Docs/05-Advanced/03-SourceGenerator.md#5-native-aot)，`Tests/AotCheck` 提供发布验证 |
+| 🚀 **Native AOT** | ✅ 支持 | 见 [Native AOT](Docs/05-Advanced/03-SourceGenerator.md#5-native-aot) |
 | 📟 **.NET 客户端** | ✅ 支持 | `Fantasy-Next.DotNet`，.NET 10 / 11：控制台、WPF、WinForms，机器人、压测、工具 |
 | 🎮 **Unity** | ✅ 支持 | `com.fantasy.unity`，2022.3.62f1+，TCP / KCP / WebSocket，主线程回调，支持 IL2CPP |
 | 🌐 **Unity WebGL (H5)** | ✅ 支持 | 使用 WebSocket 协议，https 页面需 `wss://` |
@@ -417,7 +419,6 @@ FantasyNext/
 │   ├── DotNet/                             # 服务器 + 控制台客户端，覆盖主要功能
 │   ├── Http/                               # 只有 HTTP 服务的服务器
 │   └── Unity/                              # 服务器 + Unity 客户端工程
-├── Tests/                                  # 按功能划分的测试与校验程序
 └── Docs/                                   # 使用文档
 ```
 
@@ -461,7 +462,6 @@ Fantasy.Host.Run(args);
 | **Demo/DotNet** | 请求响应、单向消息与全部字段类型、服务器推送、Gate → Map 内网通信、漫游、传送与传送中发消息、Scene 生命周期；客户端自动核对结果，可作冒烟测试 | [README](Demo/DotNet/README.md) |
 | **Demo/Http** | 只有 Web Scene 的服务器：GET / POST 接口、参数校验、Scene 定时器等待、`HttpLifecycle` 配置 CORS | [README](Demo/Http/README.md) |
 | **Demo/Unity** | 服务器 + Unity 客户端工程，演示 `com.fantasy.unity` 的接入方式 | [Demo/Unity](Demo/Unity/) |
-| **Tests/** | 每个目录是一个功能的测试，是查找 API 真实用法的好来源 | [Tests](Tests/) |
 
 ---
 
