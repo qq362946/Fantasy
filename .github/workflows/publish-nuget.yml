@@ -1,0 +1,72 @@
+name: Publish framework packages
+
+on: create
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.event.ref_type == 'tag' && startsWith(github.event.ref, 'framework-v')
+    runs-on: ubuntu-latest
+    environment: nuget
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Pack Server and DotNet
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#framework-v}"
+          number='(0|[1-9][0-9]*)'
+          if ! [[ "$version" =~ ^$number\.$number\.$number(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
+            echo "::error::Expected a tag such as framework-v1.2.3 or framework-v1.2.3-beta.1"
+            exit 1
+          fi
+          out="$RUNNER_TEMP/nuget"
+          dotnet pack Packages/Server/Fantasy-Next.Server/Fantasy-Next.Server.csproj \
+            -c Release -p:Version="$version" -o "$out"
+          dotnet pack Packages/Client/DotNet/DotNet/Fantasy-Next.DotNet.csproj \
+            -c Release -p:Version="$version" -o "$out"
+          for package in Fantasy-Next.Server Fantasy-Next.DotNet; do
+            unzip -tq "$out/$package.$version.nupkg"
+          done
+
+      - name: Get short-lived NuGet credentials
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Push both packages to NuGet.org
+        env:
+          NUGET_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: |
+          dotnet nuget push "$RUNNER_TEMP/nuget/*.nupkg" --skip-duplicate \
+            --source https://api.nuget.org/v3/index.json --api-key "$NUGET_KEY"
+
+      - name: Publish framework release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          tag="$GITHUB_REF_NAME"
+          version="${tag#framework-v}"
+          draft="$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || true)"
+          if [[ "$draft" == false ]]; then exit 0; fi
+          prerelease=false
+          if [[ "$version" == *-* ]]; then prerelease=true; fi
+          if [[ "$draft" == true ]]; then
+            gh release edit "$tag" --draft=false --prerelease="$prerelease"
+          else
+            gh release create "$tag" --verify-tag --generate-notes \
+              --title "Fantasy-Next $version" --prerelease="$prerelease"
+          fi
