@@ -17,7 +17,7 @@
 
 **[📖 使用文档](Docs/README.md)** | **[🤖 AI 开发](#-为-ai-开发而生)** | **[🚀 安装](Docs/00-Installation/01-Package.md)** | **[🧪 示例项目](#-示例项目)** | **[💬 QQ 群: 569888673](#-社区与支持)**
 
-**[框架发行版（Server / DotNet）](https://github.com/qq362946/Fantasy/releases?q=tag%3Aframework-v)** | **[协议工具下载（ProtocolEditor / ProtocolExport）](https://github.com/qq362946/Fantasy/releases?q=tag%3Aexport-v)**
+**[框架发行版（Server / DotNet）](https://github.com/qq362946/Fantasy/releases?q=Fantasy-Next)** | **[协议工具下载（ProtocolEditor / ProtocolExport）](https://github.com/qq362946/Fantasy/releases?q=ProtocolExport)**
 
 </div>
 
