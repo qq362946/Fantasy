@@ -8,7 +8,7 @@ Fantasy-Next 按运行端分成三个包，按你的项目选一个装上即可�
 |----|------|------|------|
 | `Fantasy-Next.Server` | 服务器 | .NET 10 / 11（`net10.0`、`net11.0`） | NuGet |
 | `Fantasy-Next.DotNet` | .NET 客户端：机器人、压测、工具 | .NET 10 / 11（`net10.0`、`net11.0`） | NuGet |
-| `com.fantasy.unity` | Unity 客户端 | Unity 2022.3.62f1+ | OpenUPM |
+| `com.fantasy.next.unity` | Unity 客户端 | Unity 2022.3.62f1+ | OpenUPM |
 
 > **注意**：同一个项目及其依赖链上只能引用一个包。
 
