@@ -1,0 +1,64 @@
+name: Publish protocol tools
+
+on: create
+
+concurrency:
+  group: protocol-tools-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.event.ref_type == 'tag' && startsWith(github.event.ref, 'export-v')
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Package and verify ProtocolExport and ProtocolEditor
+        shell: bash
+        working-directory: Tools
+        run: |
+          export_project=ProtocolExport/ProtocolExport/ProtocolExport.csproj
+          version="$(dotnet msbuild "$export_project" -getProperty:Version)"
+          if [[ "$GITHUB_REF_NAME" != "export-v$version" ]]; then
+            echo "::error::Tag must match Tools/Directory.Build.props (expected export-v$version)"
+            exit 1
+          fi
+          platforms=(osx-arm64 osx-x64 win-arm64 win-x64 linux-arm64 linux-x64)
+          bash ProtocolExport/build-app.sh "${platforms[@]}"
+          bash ProtocolEditor/build-app.sh "${platforms[@]}"
+
+          export_name="$(dotnet msbuild "$export_project" -getProperty:AssemblyName)"
+          editor_product="$(dotnet msbuild ProtocolEditor/ProtocolEditor.csproj -getProperty:Product)"
+          mkdir -p "$RUNNER_TEMP/export"
+          for rid in "${platforms[@]}"; do
+            export_zip="ProtocolExport/ProtocolExport/bin/Release/app/$export_name-$version-$rid.zip"
+            editor_zip="ProtocolEditor/bin/Release/app/${editor_product// /-}-$version-$rid.zip"
+            unzip -tq "$export_zip"
+            unzip -tq "$editor_zip"
+            cp "$export_zip" "$editor_zip" "$RUNNER_TEMP/export/"
+          done
+
+      - name: Publish ZIPs on GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          tag="$GITHUB_REF_NAME"
+          version="${tag#export-v}"
+          draft="$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || true)"
+          if [[ "$draft" == false ]]; then exit 0; fi
+          if [[ "$draft" != true ]]; then
+            gh release create "$tag" --verify-tag --draft --generate-notes \
+              --title "ProtocolExport & ProtocolEditor $version"
+          fi
+          gh release upload "$tag" "$RUNNER_TEMP"/export/*.zip --clobber
+          prerelease=false
+          if [[ "$version" == *-* ]]; then prerelease=true; fi
+          gh release edit "$tag" --draft=false --latest=false --prerelease="$prerelease"
