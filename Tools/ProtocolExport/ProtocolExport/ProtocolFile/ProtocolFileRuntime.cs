@@ -398,8 +398,8 @@ public sealed partial class ProtocolFileRuntime
             }
         }
 
-        // 移除末尾的逗号
-        line = line.TrimEnd(',').Trim();
+        // 移除末尾的 Protobuf 分号或原有逗号
+        line = line.TrimEnd(';', ',').Trim();
 
         if (string.IsNullOrWhiteSpace(line))
         {
