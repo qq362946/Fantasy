@@ -32,6 +32,14 @@ public sealed class ClientMessageScheduler
                 packStream.Return();
                 return;
             }
+            case OpCodeType.OuterHandshakeResponse:
+            {
+                // 握手响应只有包头，服务器的协议版本放在 RpcId 的位置上。
+                var serverVersion = packStream.RpcId;
+                packStream.Return();
+                _session.OnHandshakeResponse(serverVersion);
+                return;
+            }
             case OpCodeType.OuterMessage:
             case OpCodeType.OuterRoamingMessage:
             {

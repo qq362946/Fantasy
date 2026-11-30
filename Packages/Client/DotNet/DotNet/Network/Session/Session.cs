@@ -81,6 +81,65 @@ public sealed partial class Session : IDisposable
     /// </summary>
     internal readonly SessionTimerScheduler TimerScheduler = new();
 
+    // 握手请求只有包头：客户端的协议版本放在 RpcId 的位置上。只构造一次，所有 Session 共用。
+    private static readonly byte[] HandshakePacket = CreateHandshakePacket();
+
+    private static byte[] CreateHandshakePacket()
+    {
+        var packet = new byte[Packet.PacketHeadLength];
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(packet, -1);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(packet.AsSpan(Packet.PacketLength), OpCode.HandshakeRequest);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(packet.AsSpan(Packet.RpcIdLocation), Packet.ProtocolVersion);
+        return packet;
+    }
+
+    // 握手还没有结果时不为 null。Session 线程（收到响应、超时）和 Client 线程（断开）都会结束它，谁先取走谁生效。
+    private TaskCompletionSource<uint> _handshake;
+
+    /// <summary>
+    /// 发送握手请求，返回服务器的协议版本。超时、或者握手完成前连接断开时抛出异常。
+    /// </summary>
+    private Task<uint> Handshake(int timeout)
+    {
+        var completion = new TaskCompletionSource<uint>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Volatile.Write(ref _handshake, completion);
+
+        // 计时器和发送都只能在 Session 线程上操作。
+        Context.Post(() =>
+        {
+            if (IsDisposed || _network == null)
+            {
+                FailHandshake(new ObjectDisposedException(nameof(Session)));
+                return;
+            }
+
+            if (timeout > 0)
+            {
+                // 握手成功后这个计时器仍会触发一次，那时已经没有等待中的握手，什么也不会发生。
+                TimerScheduler.OnceTimer(timeout, () => FailHandshake(new TimeoutException($"握手超时：等待 {timeout}ms")));
+            }
+
+            var packStream = NetworkBufferPool.Rent(NetworkStreamSource.Pack);
+            packStream.Write(HandshakePacket, 0, HandshakePacket.Length);
+            _network.Send(packStream);
+        });
+
+        return completion.Task;
+    }
+
+    /// <summary>
+    /// 收到服务器的握手响应。
+    /// </summary>
+    internal void OnHandshakeResponse(uint serverVersion)
+    {
+        Interlocked.Exchange(ref _handshake, null)?.TrySetResult(serverVersion);
+    }
+
+    private void FailHandshake(Exception error)
+    {
+        Interlocked.Exchange(ref _handshake, null)?.TrySetException(error);
+    }
+
     /// <summary>
     /// 开始定时发送心跳。interval 小于等于 0 时不发送；timeout 小于等于 0 时只发送、不检测超时。
     /// </summary>

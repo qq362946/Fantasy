@@ -89,7 +89,9 @@ public static class OpCodeType
 public static class FrameworkOpCode
 {
     // ProtocolScope.Outer
-    public const uint PingRequest = 2130706433;                               // new OpCodeIdStruct(OuterPingRequest = 254, 1)
+    public const uint HandshakeRequest = 2113929217;                          // new OpCodeIdStruct(OuterHandshakeRequest = 252, 1)
+    public const uint HandshakeResponse = 2122317825;                         // new OpCodeIdStruct(OuterHandshakeResponse = 253, 1)
+    public const uint PingRequest = 2130706433;                              // new OpCodeIdStruct(OuterPingRequest = 254, 1)
     public const uint PingResponse = 2139095041;                              // new OpCodeIdStruct(OuterPingResponse = 255, 1)
     
     // ProtocolScope.Inner

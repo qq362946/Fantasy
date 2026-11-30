@@ -117,6 +117,81 @@ namespace Fantasy
 
         #endregion
 
+        #region Handshake
+
+        // 握手请求只有包头：客户端的协议版本放在 RpcId 的位置上。只构造一次，所有 Session 共用。
+        private static readonly byte[] HandshakePacket = CreateHandshakePacket();
+
+        private static byte[] CreateHandshakePacket()
+        {
+            var packet = new byte[Packet.PacketHeadLength];
+            System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(packet, -1);
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(packet.AsSpan(Packet.PacketLength), OpCode.HandshakeRequest);
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(packet.AsSpan(Packet.RpcIdLocation), Packet.ProtocolVersion);
+            return packet;
+        }
+
+        // 握手还没有结果时不为 null。
+        private System.Threading.Tasks.TaskCompletionSource<uint> _handshake;
+        private long _handshakeTimerId;
+
+        /// <summary>
+        /// 发送握手请求，返回服务器的协议版本。超时、或者握手完成前连接断开时抛出异常。
+        /// </summary>
+        private System.Threading.Tasks.Task<uint> Handshake(int timeout)
+        {
+            // 结果在收包的过程中产生，等待方的后续代码推迟到之后再执行，不插在收包中间。
+            var completion = new System.Threading.Tasks.TaskCompletionSource<uint>(
+                System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
+            _handshake = completion;
+
+            if (timeout > 0)
+            {
+                _handshakeTimerId = Client.TimerScheduler.OnceTimer(timeout, () =>
+                {
+                    _handshakeTimerId = 0;
+                    FailHandshake(new TimeoutException($"握手超时：等待 {timeout}ms"));
+                });
+            }
+
+            var packStream = NetworkBufferPool.Rent(NetworkStreamSource.Pack);
+            packStream.Write(HandshakePacket, 0, HandshakePacket.Length);
+            _network.Send(packStream);
+            return completion.Task;
+        }
+
+        /// <summary>
+        /// 收到服务器的握手响应。
+        /// </summary>
+        internal void OnHandshakeResponse(uint serverVersion)
+        {
+            TakeHandshake()?.TrySetResult(serverVersion);
+        }
+
+        private void FailHandshake(Exception error)
+        {
+            TakeHandshake()?.TrySetException(error);
+        }
+
+        /// <summary>
+        /// 取走等待中的握手并删掉它的超时计时器；没有等待中的握手时返回 null。
+        /// </summary>
+        private System.Threading.Tasks.TaskCompletionSource<uint> TakeHandshake()
+        {
+            var completion = _handshake;
+            _handshake = null;
+
+            if (_handshakeTimerId != 0)
+            {
+                Client.TimerScheduler?.Remove(_handshakeTimerId);
+                _handshakeTimerId = 0;
+            }
+
+            return completion;
+        }
+
+        #endregion
+
         #region Disconnect
 
         private void RaiseDisconnected()

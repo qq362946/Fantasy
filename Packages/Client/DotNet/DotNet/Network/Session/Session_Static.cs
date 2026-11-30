@@ -1,3 +1,4 @@
+using Fantasy.Exceptions;
 using Fantasy.Network;
 using Fantasy.Network.KCP;
 using Fantasy.Network.Message;
@@ -65,6 +66,8 @@ public sealed partial class Session
 
         ThreadScheduler.Remove(this);
         Id = 0;
+        // 还在握手就断开了：不认识握手协议的旧服务器会直接关闭连接。
+        FailHandshake(new ObjectDisposedException(nameof(Session), "握手完成前连接已断开，服务器可能不支持协议版本握手。"));
         RaiseDisconnected();
     }
     
@@ -125,6 +128,15 @@ public sealed partial class Session
                 }
                 
                 await session._network.Connect(remoteAddress, connectTimeout);
+                ObjectDisposedException.ThrowIf(context.IsClosed || Client.IsClosing || session.IsDisposed, typeof(Client));
+
+                // 核对协议版本：一致之后才开始心跳，并把 Session 交给调用方。
+                var serverVersion = await session.Handshake(connectTimeout);
+                if (serverVersion != Packet.ProtocolVersion)
+                {
+                    throw new ProtocolVersionMismatchException(Packet.ProtocolVersion, serverVersion);
+                }
+
                 ObjectDisposedException.ThrowIf(context.IsClosed || Client.IsClosing || session.IsDisposed, typeof(Client));
                 session.StartHeartbeat(heartbeatInterval, heartbeatTimeout);
                 taskCompletionSource.SetResult(session);

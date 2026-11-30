@@ -72,7 +72,10 @@ namespace Fantasy.Network.Message
         public const uint OuterRoamingMessage = 4;
         public const uint OuterRoamingRequest = 5;
         public const uint OuterRoamingResponse = 6;
-    
+
+        public const uint OuterHandshakeRequest = 252;
+        public const uint OuterHandshakeResponse = 253;
+
         public const uint OuterPingRequest = 254;
         public const uint OuterPingResponse = 255;
     }
@@ -83,7 +86,9 @@ namespace Fantasy.Network.Message
         public const uint BenchmarkMessage = 16777215;                            // new OpCodeIdStruct(OuterMessage = 1, 8388607)
         public const uint BenchmarkRequest = 25165823;                            // new OpCodeIdStruct(OuterRequest = 2, 8388607)
         public const uint BenchmarkResponse = 33554431;                           // new OpCodeIdStruct(OuterResponse = 3, 8388607)
-        public const uint PingRequest = 2130706433;                               // new OpCodeIdStruct(OuterPingRequest = 254, 1)
+        public const uint HandshakeRequest = 2113929217;                          // new OpCodeIdStruct(OuterHandshakeRequest = 252, 1)
+        public const uint HandshakeResponse = 2122317825;                         // new OpCodeIdStruct(OuterHandshakeResponse = 253, 1)
+        public const uint PingRequest = 2130706433;                              // new OpCodeIdStruct(OuterPingRequest = 254, 1)
         public const uint PingResponse = 2139095041;                              // new OpCodeIdStruct(OuterPingResponse = 255, 1)
     }
 }

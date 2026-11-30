@@ -10,6 +10,12 @@ namespace Fantasy.Network.Message;
 internal struct Packet
 {
     /// <summary>
+    /// 客户端和服务器之间的协议版本。包头布局或框架层协议（握手、心跳等）有不兼容的改动时加 1，
+    /// 并且要和两个客户端 Packet.ProtocolVersion 的值保持一致；业务协议的变化不算。
+    /// </summary>
+    public const uint ProtocolVersion = 1;
+    
+    /// <summary>
     /// 消息体长度在消息头占用的长度
     /// </summary>
     public const int PacketLength = sizeof(int);

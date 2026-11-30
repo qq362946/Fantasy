@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Fantasy.Exceptions;
 using Fantasy.Network;
 using Fantasy.Network.KCP;
 using Fantasy.Network.Message;
@@ -69,6 +70,8 @@ namespace Fantasy
             }
             
             Id = 0;
+            // 还在握手就断开了：不认识握手协议的旧服务器会直接关闭连接。
+            FailHandshake(new ObjectDisposedException(nameof(Session), "握手完成前连接已断开，服务器可能不支持协议版本握手。"));
             FailPendingCalls();
             RaiseDisconnected();
         }
@@ -136,7 +139,20 @@ namespace Fantasy
                 {
                     throw new ObjectDisposedException(nameof(Session));
                 }
-                
+
+                // 核对协议版本：一致之后才开始心跳，并把 Session 交给调用方。
+                var serverVersion = await session.Handshake(connectTimeout);
+                if (serverVersion != Packet.ProtocolVersion)
+                {
+                    throw new ProtocolVersionMismatchException(Packet.ProtocolVersion, serverVersion);
+                }
+
+                // 握手期间 Client.Close 或 Dispose 了这个 Session。
+                if (session.IsDisposed)
+                {
+                    throw new ObjectDisposedException(nameof(Session));
+                }
+
                 session.StartHeartbeat(heartbeatInterval, heartbeatTimeout);
                 return session;
             }

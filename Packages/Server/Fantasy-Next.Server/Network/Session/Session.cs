@@ -1,4 +1,5 @@
 using Fantasy.Entitas;
+using System.Buffers.Binary;
 using System.Net;
 using Fantasy.Helper;
 using Fantasy.Network.Message;
@@ -24,6 +25,39 @@ public sealed class Session : IComponentHost
     public IPEndPoint RemoteEndPoint { get; private set; }
     
     ComponentRoot IComponentHost.GetComponentRoot(bool create) => ComponentRoot.Get(ref _componentRoot, this, Scene, create);
+
+    /// <summary>
+    /// 客户端是否已经完成协议版本握手。只有外网 Session 使用：握手完成之前不处理任何其他消息。
+    /// </summary>
+    internal bool IsHandshaked;
+
+    // 握手响应只有包头：服务器的协议版本放在 RpcId 的位置上。只构造一次，所有 Session 共用。
+    private static readonly byte[] HandshakeResponsePacket = CreateHandshakeResponsePacket();
+
+    private static byte[] CreateHandshakeResponsePacket()
+    {
+        var packet = new byte[Packet.OuterPacketHeadLength];
+        BinaryPrimitives.WriteInt32LittleEndian(packet, -1);
+        BinaryPrimitives.WriteUInt32LittleEndian(packet.AsSpan(Packet.PacketLength), FrameworkOpCode.HandshakeResponse);
+        BinaryPrimitives.WriteUInt32LittleEndian(packet.AsSpan(Packet.RpcIdLocation), Packet.ProtocolVersion);
+        return packet;
+    }
+
+    /// <summary>
+    /// 把服务器的协议版本告诉客户端。
+    /// </summary>
+    internal void SendHandshakeResponse()
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+
+        // 流发送完会被通道归还到池里，不能缓存流本身，所以缓存的是包的内容。
+        var packStream = NetworkBufferPool.Rent(NetworkStreamSource.Pack);
+        packStream.Write(HandshakeResponsePacket, 0, HandshakeResponsePacket.Length);
+        _channel.Send(packStream);
+    }
 
     internal Session(INetworkChannel channel, INetworkMessageScheduler messageScheduler, NetworkTarget networkTarget)
     {
