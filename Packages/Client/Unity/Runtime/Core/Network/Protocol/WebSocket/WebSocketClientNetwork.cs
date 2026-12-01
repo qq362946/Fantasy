@@ -251,7 +251,7 @@ namespace Fantasy.Network
                 return;
             }
 
-            _parser = new TCPOuterPacketParser(_session);
+            _parser = new OuterPacketParser(_session);
             _socketId = WebSocketWebGL.Connect(uri.ToString(), this);
 
             if (_socketId <= 0)
