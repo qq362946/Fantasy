@@ -1,6 +1,6 @@
 {
   "name": "com.fantasy.next.unity",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "displayName": "Fantasy.Next.Unity",
   "description": "Unity client for the Fantasy Next framework: TCP sessions, RPC calls, server push messages and roaming, with protocols and message handlers registered by a source generator. Network callbacks, message handlers and timers all run on the Unity main thread, so handlers can use Unity objects directly.\n\nTo run the source generator on your own assemblies, add FANTASY to Scripting Define Symbols, or put a csc.rsp containing -define:FANTASY next to your assembly definition.",
   "unity": "2022.3",
