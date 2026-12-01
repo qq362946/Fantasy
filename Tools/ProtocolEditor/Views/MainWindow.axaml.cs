@@ -55,6 +55,8 @@ public partial class MainWindow : Window
         ProblemList.DoubleTapped += (_, _) => GoTo(ProblemList.SelectedItem as Diagnostic);
         AddHandler(KeyDownEvent, OnShortcut, RoutingStrategies.Tunnel);
         Opened += async (_, _) => await _vm.InitializeAsync();
+        // 文件监听偶尔会漏事件，切回窗口时再检查一次外部修改。
+        Activated += (_, _) => _vm.CheckExternalChanges();
         UpdateTitle();
     }
 

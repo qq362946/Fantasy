@@ -35,6 +35,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly Window _owner;
     private readonly DispatcherTimer _validateTimer;
     private bool _settingsLoaded;
+    private readonly DispatcherTimer _externalTimer;
+    private FileSystemWatcher? _watcher;
+    private string _treeSnapshot = string.Empty;
+    private bool _syncingExternal;
+    private bool _externalPending;
+    // RoamingType.conf 上次读写时的文件内容，以及当时面板里的条目，用来区分外部修改和面板里未保存的修改。
+    private string _roamingDiskText = string.Empty;
+    private string _roamingSavedState = string.Empty;
+    private bool _roamingMissing;
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasWorkspace), nameof(WorkspaceName))]
     private string _workspace = string.Empty;
@@ -55,6 +64,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _owner = owner;
         _validateTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
         _validateTimer.Tick += (_, _) => { _validateTimer.Stop(); ValidateActive(); };
+        // 外部工具保存一次文件往往触发好几个事件，攒一下再统一处理。
+        _externalTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+        _externalTimer.Tick += async (_, _) => { _externalTimer.Stop(); await SyncExternalChanges(); };
         Tabs.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasTabs));
         Problems.CollectionChanged += (_, _) => { OnPropertyChanged(nameof(ProblemCount)); OnPropertyChanged(nameof(HasProblems)); };
     }
@@ -164,6 +176,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         LoadRoaming();
         Refresh();
+        Watch();
         foreach (var file in restore?.OpenFiles ?? [])
         {
             Open(file);
@@ -223,6 +236,169 @@ public sealed partial class MainWindowViewModel : ObservableObject
         foreach (var folder in ScopeFolders.Select(folder => Path.Combine(Workspace, folder)).Where(Directory.Exists))
         {
             Files.Add(BuildNode(folder));
+        }
+
+        _treeSnapshot = ScanTree();
+    }
+
+    /// <summary>
+    /// 文件树里会出现的所有路径，用来判断外部是否增删改名了文件，没变就不重建文件树。
+    /// </summary>
+    private string ScanTree() => string.Join('\n', ScopeFolders
+        .Select(folder => Path.Combine(Workspace, folder))
+        .Where(Directory.Exists)
+        .SelectMany(folder => Directory.EnumerateDirectories(folder, "*", SearchOption.AllDirectories)
+            .Concat(Directory.EnumerateFiles(folder, "*.proto", SearchOption.AllDirectories))
+            .Prepend(folder))
+        .Order(StringComparer.Ordinal));
+
+    #endregion
+
+    #region 外部修改
+
+    private void Watch()
+    {
+        _watcher?.Dispose();
+        _watcher = null;
+        try
+        {
+            var watcher = new FileSystemWatcher(Workspace)
+            {
+                IncludeSubdirectories = true,
+                NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size
+            };
+            // 事件来自后台线程，转到界面线程再处理。
+            void OnChanged(object sender, FileSystemEventArgs e) => Dispatcher.UIThread.Post(CheckExternalChanges);
+            watcher.Changed += OnChanged;
+            watcher.Created += OnChanged;
+            watcher.Deleted += OnChanged;
+            watcher.Renamed += OnChanged;
+            watcher.EnableRaisingEvents = true;
+            _watcher = watcher;
+        }
+        catch (Exception e)
+        {
+            // 监听不了也不影响使用，窗口重新获得焦点时还会检查一次。
+            Log($"✗ 无法监听工作区的文件变化：{e.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 稍后检查工作区是否被外部修改。文件监听和窗口激活都会调用。
+    /// </summary>
+    public void CheckExternalChanges()
+    {
+        if (HasWorkspace)
+        {
+            _externalTimer.Stop();
+            _externalTimer.Start();
+        }
+    }
+
+    private async Task SyncExternalChanges()
+    {
+        if (_syncingExternal)
+        {
+            // 上一轮还在等用户回答对话框，结束后再查一遍。
+            _externalPending = true;
+            return;
+        }
+
+        _syncingExternal = true;
+        try
+        {
+            if (ScanTree() != _treeSnapshot)
+            {
+                Refresh();
+            }
+
+            foreach (var tab in Tabs.ToList())
+            {
+                if (!File.Exists(tab.Path))
+                {
+                    if (tab.IsMissing)
+                    {
+                        continue;
+                    }
+
+                    tab.IsMissing = true;
+                    Log($"{tab.Name} 已被外部删除");
+                    if (await Dialogs.Ask(_owner, $"{tab.Name} 已被外部删除",
+                            "磁盘上的文件已经不存在。保留标签页的话，保存时会重新创建这个文件。", "保留", "关闭标签页") == 0)
+                    {
+                        // 标成未保存，关闭或退出时会提醒，保存就能把文件写回去。
+                        tab.IsModified = true;
+                    }
+                    else
+                    {
+                        var index = Tabs.IndexOf(tab);
+                        Tabs.Remove(tab);
+                        if (ActiveTab == tab)
+                        {
+                            ActiveTab = Tabs.Count == 0 ? null : Tabs[Math.Min(index, Tabs.Count - 1)];
+                        }
+                    }
+
+                    continue;
+                }
+
+                tab.IsMissing = false;
+                var text = tab.ReadExternalChange();
+                if (text == null)
+                {
+                    continue;
+                }
+
+                var reload = !tab.IsModified || await Dialogs.Ask(_owner, $"{tab.Name} 已被外部修改",
+                    "这个文件在编辑器里还有未保存的修改。是否丢弃这些修改，重新加载磁盘上的内容？", "重新加载", "保留我的修改") == 0;
+                tab.AcceptExternalChange(text, reload);
+                if (reload)
+                {
+                    Log($"{tab.Name} 被外部修改，已重新加载");
+                }
+            }
+
+            if (!File.Exists(RoamingPath))
+            {
+                if (!_roamingMissing)
+                {
+                    _roamingMissing = true;
+                    RoamingError = $"{RoamingFileName} 已被外部删除，点保存可以重新创建。";
+                    Log($"✗ {RoamingFileName} 已被外部删除，在 RoamingType 面板点保存可以重新创建。");
+                }
+            }
+            else if (File.ReadAllText(RoamingPath) != _roamingDiskText || _roamingMissing)
+            {
+                _roamingMissing = false;
+                var reload = RoamingState() == _roamingSavedState || await Dialogs.Ask(_owner, $"{RoamingFileName} 已被外部修改",
+                    "RoamingType 面板里还有未保存的修改。是否丢弃这些修改，重新加载磁盘上的内容？", "重新加载", "保留我的修改") == 0;
+                if (reload)
+                {
+                    LoadRoaming();
+                    Log($"{RoamingFileName} 被外部修改，已重新加载");
+                }
+                else
+                {
+                    // 记下这次的磁盘内容，同一次外部修改不再重复询问。
+                    _roamingDiskText = File.ReadAllText(RoamingPath);
+                }
+            }
+
+            // 没打开的文件变了也会影响重名、引用等检查结果。
+            ValidateActive();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // 文件可能正在被写入，写完还会再收到事件。
+        }
+        finally
+        {
+            _syncingExternal = false;
+            if (_externalPending)
+            {
+                _externalPending = false;
+                CheckExternalChanges();
+            }
         }
     }
 
@@ -569,7 +745,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         RoamingError = string.Empty;
         try
         {
-            var configs = JsonSerializer.Deserialize<List<RoamingTypeConfig>>(File.ReadAllText(RoamingPath), Json) ?? [];
+            _roamingDiskText = File.ReadAllText(RoamingPath);
+            var configs = JsonSerializer.Deserialize<List<RoamingTypeConfig>>(_roamingDiskText, Json) ?? [];
             foreach (var config in configs)
             {
                 RoamingTypes.Add(new RoamingEntry { Name = config.Name, Value = config.Value });
@@ -580,8 +757,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
             RoamingError = $"{RoamingFileName} 读取失败：{e.Message}";
         }
 
+        _roamingSavedState = RoamingState();
         ValidateActive();
     }
+
+    private string RoamingState() => string.Join('\n', RoamingTypes.Select(entry => $"{entry.Name}={entry.Value}"));
 
     [RelayCommand]
     private void AddRoaming() => RoamingTypes.Add(new RoamingEntry
@@ -615,7 +795,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
 
         var lines = RoamingTypes.Select(entry => $"  {{ \"name\": \"{entry.Name}\", \"value\": {entry.Value} }}");
-        File.WriteAllText(RoamingPath, $"{RoamingHeader}\n[\n{string.Join(",\n", lines)}\n]\n");
+        _roamingDiskText = $"{RoamingHeader}\n[\n{string.Join(",\n", lines)}\n]\n";
+        _roamingSavedState = RoamingState();
+        File.WriteAllText(RoamingPath, _roamingDiskText);
+        _roamingMissing = false;
+        RoamingError = string.Empty;
         Log($"已保存 {RoamingFileName}");
         ValidateActive();
     }
