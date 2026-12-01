@@ -36,6 +36,8 @@ internal sealed class ConfigFile
         public uint Id { get; init; }
         public uint NamespaceId { get; init; }
         public uint StartupGroup { get; init; }
+        // 启动顺序，数字小的先启动，相同时按书写的先后。
+        public int StartupOrder { get; init; }
         public SceneEntry[] Scenes { get; init; }
     }
 
@@ -46,6 +48,8 @@ internal sealed class ConfigFile
         // 所属的 World 的 Id。只配置了一个 World 时可以不写。
         public uint? World { get; init; }
         public int InnerPort { get; init; }
+        // 启动顺序，数字小的先启动，相同时按书写的先后。
+        public int StartupOrder { get; init; }
         // 对外的网络。不对外的 Scene 不写这一项。
         public OuterEntry Outer { get; init; }
     }
@@ -144,7 +148,7 @@ internal sealed class ConfigFile
             foreach (var process in machine.Processes ?? [])
             {
                 Require(process, $"machines[{machine.Id}].processes");
-                processes.Add(new ProcessConfig { Id = process.Id, NamespaceId = process.NamespaceId, MachineId = machine.Id, StartupGroup = process.StartupGroup });
+                processes.Add(new ProcessConfig { Id = process.Id, NamespaceId = process.NamespaceId, MachineId = machine.Id, StartupGroup = process.StartupGroup, StartupOrder = process.StartupOrder });
 
                 foreach (var scene in process.Scenes ?? [])
                 {
@@ -162,7 +166,7 @@ internal sealed class ConfigFile
 
                     var config = new SceneConfig
                     {
-                        Id = scene.Id, ProcessConfigId = process.Id, WorldConfigId = worldId, SceneType = scene.Type, InnerPort = scene.InnerPort,
+                        Id = scene.Id, ProcessConfigId = process.Id, WorldConfigId = worldId, SceneType = scene.Type, InnerPort = scene.InnerPort, StartupOrder = scene.StartupOrder,
                         NetworkProtocol = scene.Outer?.Protocol ?? string.Empty, OuterPort = scene.Outer?.Port ?? 0
                     };
                     // PeerId 是在反序列化之后算出来的，这里手动构造要自己调用一次。

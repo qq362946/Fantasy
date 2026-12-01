@@ -34,30 +34,30 @@
     </ItemGroup>
 
     <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
-      <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-      <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <!-- 启用 Source Generator 文件输出（可选，用于调试） -->
-        <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>  
-      <DefineConstants>TRACE;FANTASY</DefineConstants>
+        <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+        <DefineConstants>TRACE;FANTASY</DefineConstants>
     </PropertyGroup>
 
     <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
-      <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-      <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-      <DefineConstants>TRACE;FANTASY</DefineConstants>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <DefineConstants>TRACE;FANTASY</DefineConstants>
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\Fantasy-Next.SourceGenerator\Fantasy-Next.SourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" SetTargetFramework="TargetFramework=netstandard2.0" PrivateAssets="all" />
     </ItemGroup>
     <ItemGroup>
-      <!-- HTTP 服务（Network/Protocol/HTTP）基于 ASP.NET Core。 -->
-      <FrameworkReference Include="Microsoft.AspNetCore.App" />
+        <!-- HTTP 服务（Network/Protocol/HTTP）基于 ASP.NET Core。 -->
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
     </ItemGroup>
     <ItemGroup>
-      <PackageReference Include="MongoDB.Driver" Version="3.14.1" />
-      <PackageReference Include="System.CommandLine" Version="3.0.0" />
+        <PackageReference Include="MongoDB.Driver" Version="3.14.1" />
+        <PackageReference Include="System.CommandLine" Version="3.0.0" />
     </ItemGroup>
     <ItemGroup>
-      <Folder Include="Network\Protocol\KCP\Base\" />
+        <Folder Include="Network\Protocol\KCP\Base\" />
     </ItemGroup>
 </Project>

@@ -28,7 +28,7 @@ internal static class RoamingPacket
     {
         return Repack(parsed, rpcId, Packet.OuterPacketHeadLength);
     }
-    
+
     /// <summary>
     /// 复制消息体并写好内外网包头共有的部分（包体长度、协议编号、rpcId），headLength 是目标包头的长度。
     /// </summary>
@@ -54,9 +54,8 @@ internal static class RoamingPacket
         return packed;
     }
 
-
     /// <summary>
-    /// 读取一个已打好的包的 rpcId。
+    /// 读取一个已打好的包的 rpcId；内外网包头里 rpcId 的位置相同。
     /// </summary>
     public static uint GetRpcId(NetworkPackStream packed)
     {
@@ -64,7 +63,7 @@ internal static class RoamingPacket
     }
 
     /// <summary>
-    /// 改写一个已打好的包的目标 PeerId。
+    /// 改写一个已打好的内网包的目标 PeerId。
     /// </summary>
     public static void SetPeerId(NetworkPackStream packed, UInt128 peerId)
     {

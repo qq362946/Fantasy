@@ -158,6 +158,7 @@ internal sealed class OuterPacketParser(Scene scene) : IMessageParser
             ref var bufferRef = ref MemoryMarshal.GetArrayDataReference(buffer);
             Unsafe.WriteUnaligned(ref bufferRef, packetBodyCount);
             Unsafe.WriteUnaligned(ref Unsafe.Add(ref bufferRef, Packet.PacketLength), opCode);
+            // 外网包头不带 PeerId，peerId 参数只是为了和内网打包器保持同一个接口。
             Unsafe.WriteUnaligned(ref Unsafe.Add(ref bufferRef, Packet.RpcIdLocation), rpcId);
         }
         catch

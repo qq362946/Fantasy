@@ -98,6 +98,7 @@
                 "id": { "description": "进程的 Id，大于 0 且在整个配置里唯一。Release 模式用 --processId 指定启动哪一个。", "type": "integer", "minimum": 1 },
                 "namespaceId": { "description": "所属的 Namespace。只在接入 Control Center 时需要。", "type": "integer", "minimum": 0, "default": 0 },
                 "startupGroup": { "description": "启动分组，同一组的进程可以一起启动。不分组时不用写。", "type": "integer", "minimum": 0, "default": 0 },
+                "startupOrder": { "description": "启动顺序。一次启动多个进程时（Develop 模式或按 startupGroup 启动），数字小的先启动，前一个进程的 Scene 全部启动完才启动下一个；相同时按书写的先后。可以是负数。", "type": "integer", "default": 0 },
                 "scenes": {
                   "description": "这个进程里的 Scene。",
                   "type": "array",
@@ -110,6 +111,7 @@
                       "type": { "description": "Scene 的类型，比如 Gate、Map、Chat。", "type": "string", "minLength": 1 },
                       "world": { "description": "所属 World 的 Id。只配置了一个 World 时可以不写。", "type": "integer", "minimum": 0 },
                       "innerPort": { "description": "服务器之间通信的端口。同一台机器上所有端口不能重复。", "type": "integer", "minimum": 1, "maximum": 65535 },
+                      "startupOrder": { "description": "启动顺序。同一个进程里数字小的 Scene 先启动，前一个启动完成后才启动下一个；相同时按书写的先后。可以是负数。", "type": "integer", "default": 0 },
                       "outer": {
                         "description": "对客户端开放的网络。不对外的 Scene 不写这一项。",
                         "type": "object",

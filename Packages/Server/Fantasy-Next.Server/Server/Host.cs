@@ -343,7 +343,7 @@ public static class Host
         
         if (CommandLineOptions.StartupGroup != 0)
         {
-            foreach (var processConfig in Config.Server.TryGetProcess(CommandLineOptions.StartupGroup))
+            foreach (var processConfig in Config.Server.GetProcessesInStartupOrder(CommandLineOptions.StartupGroup))
             {
                 var process = await Process.Create(processConfig.Id);
                 if (process != null)
@@ -359,7 +359,7 @@ public static class Host
         {
             case "Develop":
             {
-                foreach (var processConfig in Config.Server.GetProcesses())
+                foreach (var processConfig in Config.Server.GetProcessesInStartupOrder())
                 {
                     var process = await Process.Create(processConfig.Id);
                     if (process != null)

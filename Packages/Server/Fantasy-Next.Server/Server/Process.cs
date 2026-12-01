@@ -47,7 +47,8 @@ public sealed class Process
         }
         
         var process = new Process(processConfigId, processConfig.MachineId);
-        var sceneConfigs = Config.Server.GetSceneByProcessId(processConfigId);
+        // 按 startupOrder 一个一个启动：前一个 Scene 启动完成后才启动下一个。
+        var sceneConfigs = Config.Server.GetScenesInStartupOrder(processConfigId);
 
         try
         {

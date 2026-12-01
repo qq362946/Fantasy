@@ -72,7 +72,7 @@ namespace Fantasy.Stream
 
             base.Write(buffer.Span);
         }
-        
+
         /// <summary>
         /// 从完整的外网包头中按小端序读取协议编号和 RPC 编号，不改变流的内容或位置。
         /// 外网包头不带 PeerId，PeerId 保持为 0。
@@ -88,7 +88,7 @@ namespace Fantasy.Stream
             RpcId = BinaryPrimitives.ReadUInt32LittleEndian(header.Slice(Packet.RpcIdLocation, Packet.RpcIdLength));
             PeerId = 0;
         }
-        
+
         /// <summary>
         /// 从完整的内网包头中按小端序读取协议编号、RPC 编号和地址，不改变流的内容或位置。
         /// </summary>
@@ -105,7 +105,7 @@ namespace Fantasy.Stream
         }
 
         /// <summary>
-        /// 把一个打好的包原地改成解析器产出的样子：包头读进属性，位置停在包体开头。
+        /// 把一个打好的内网包原地改成解析器产出的样子：包头读进属性，位置停在包体开头。
         /// 同进程直投时用，省掉一次拷贝；反序列化都是从 Position 读到 Length。
         /// </summary>
         internal void ToUnpacked()

@@ -14,7 +14,7 @@ internal struct Packet
     /// 并且要和两个客户端 Packet.ProtocolVersion 的值保持一致；业务协议的变化不算。
     /// </summary>
     public const uint ProtocolVersion = 1;
-    
+
     /// <summary>
     /// 消息体长度在消息头占用的长度
     /// </summary>
@@ -41,10 +41,10 @@ internal struct Packet
     public const int RpcIdLocation = PacketLength + ProtocolCodeLength;
     
     /// <summary>
-    /// PeerId所在的位置
+    /// PeerId所在的位置（只有内网包头有）
     /// </summary>
     public const int PeerIdLocation = PacketLength + ProtocolCodeLength + RpcIdLength;
-    
+
     /// <summary>
     /// 外网消息头长度（消息体长度在消息头占用的长度 + 协议编号在消息头占用的长度 + RPCId长度）。
     /// 客户端和服务器之间的包头不带 PeerId。

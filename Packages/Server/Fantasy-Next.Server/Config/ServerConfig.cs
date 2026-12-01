@@ -140,6 +140,20 @@ public sealed class ServerConfig
     }
     
     /// <summary>
+    /// 按启动顺序返回要启动的ProcessConfig：StartupOrder小的在前，相同时按配置文件里的先后。
+    /// </summary>
+    /// <param name="startupGroup">只取这个启动组的进程；0表示全部。</param>
+    /// <returns></returns>
+    public IReadOnlyList<ProcessConfig> GetProcessesInStartupOrder(uint startupGroup = 0)
+    {
+        // OrderBy 是稳定排序，StartupOrder 相同的保持配置文件里的先后。
+        return _processes
+            .Where(process => startupGroup == 0 || process.StartupGroup == startupGroup)
+            .OrderBy(process => process.StartupOrder)
+            .ToArray();
+    }
+
+    /// <summary>
     /// 获取所有ProcessConfig
     /// </summary>
     /// <returns></returns>
@@ -239,6 +253,20 @@ public sealed class ServerConfig
         return list;
     }
     
+    /// <summary>
+    /// 按启动顺序返回一个进程下的SceneConfig：StartupOrder小的在前，相同时按配置文件里的先后。
+    /// </summary>
+    /// <param name="processId"></param>
+    /// <returns></returns>
+    public IReadOnlyList<SceneConfig> GetScenesInStartupOrder(uint processId)
+    {
+        // OrderBy 是稳定排序，StartupOrder 相同的保持配置文件里的先后。
+        return _scenes
+            .Where(scene => scene.ProcessConfigId == processId)
+            .OrderBy(scene => scene.StartupOrder)
+            .ToArray();
+    }
+
     /// <summary>
     /// 根据processId获取SceneConfig
     /// </summary>

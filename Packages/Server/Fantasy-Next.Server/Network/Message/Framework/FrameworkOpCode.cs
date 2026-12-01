@@ -71,7 +71,10 @@ public static class OpCodeType
     public const uint OuterRoamingMessage = 4;
     public const uint OuterRoamingRequest = 5;
     public const uint OuterRoamingResponse = 6;
-    
+
+    public const uint OuterHandshakeRequest = 252;
+    public const uint OuterHandshakeResponse = 253;
+
     public const uint OuterPingRequest = 254;
     public const uint OuterPingResponse = 255;
     

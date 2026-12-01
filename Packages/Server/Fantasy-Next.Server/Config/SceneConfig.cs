@@ -44,6 +44,11 @@ public sealed class SceneConfig: IJsonOnDeserialized
     /// 内网端口
     /// </summary>
     public int InnerPort { get; init; }
+
+    /// <summary>
+    /// 启动顺序：同一个 Process 里数字小的 Scene 先启动，前一个启动完成后才启动下一个；相同时按配置文件里的先后。默认 0。
+    /// </summary>
+    public int StartupOrder { get; init; }
     
     /// <summary>
     /// PeerId

@@ -16,6 +16,8 @@
 
   // 机器 → 进程 → Scene。
   // 只有 Gate 对客户端开放，所以只有它写了 outer；Scene 的 id 会编进实体的 Id 里，上线后不要改。
+  // 启动顺序：进程和 Scene 都可以写 "startupOrder"，数字小的先启动；不写是 0，相同时按书写的先后。
+  // 这里让 Gate 最后启动：Map、Chat 都准备好了才开始接受客户端连接。
   "machines": [
     {
       "id": 1,
@@ -28,7 +30,7 @@
           "scenes": [
             { "id": 1, "world": 1, "type": "Gate", "innerPort": 10001, "outer": { "protocol": "TCP", "port": 20000 } },
             { "id": 2, "world": 1, "type": "Map", "innerPort": 10002 },
-            { "id": 3, "world": 1, "type": "Chat", "innerPort": 10003 },
+            { "id": 3, "world": 1, "type": "Chat", "innerPort": 10003, "startupOrder": 1},
             // 第二个 Map：演示 Terminus 在两个 Map 之间传送。
             { "id": 4, "world": 1, "type": "Map", "innerPort": 10004 }
           ]

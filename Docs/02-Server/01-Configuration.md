@@ -100,6 +100,7 @@
               "world": 1,          // 所属 World 的 id。只有一个 World 时可以省略，有多个时必须写
               "type": "Gate",      // 任意非空字符串，区分大小写。消息处理器、[Collectible] 都按它匹配
               "innerPort": 11001,  // 必填，1 ~ 65535，服务器之间通信用
+              "startupOrder" : 1,	 // 启动顺序，数字小的先启动；不写默认是 0，相同时按书写的先后。
               // 可选，只有对客户端开放的 Scene 才写，protocol 和 port 要一起写。
               // protocol 可选 TCP / KCP / WebSocket / HTTP，区分大小写。一个 Scene 只能有一个 outer。
               "outer": { "protocol": "KCP", "port": 20001 }
@@ -176,19 +177,19 @@ dotnet MyGame.Server.dll -m Release -p 1
       "id": 1, "outerIP": "203.0.113.10", "outerBindIP": "0.0.0.0", "innerBindIP": "10.0.0.11",
       "processes": [
         {
-          "id": 1, "startupGroup": 1,
+          "id": 1, "startupOrder" : 1, "startupGroup": 1,
           "scenes": [
             // 有两个 World，所以每个 Scene 都必须写 world。
             // Scene Id 按「区服 × 1000 + 序号」编排，一眼能看出归属，且都在 65535 以内。
-            { "id": 1001, "world": 1, "type": "Gate", "innerPort": 11001, "outer": { "protocol": "KCP",       "port": 20001 } },
-            { "id": 1002, "world": 1, "type": "Gate", "innerPort": 11002, "outer": { "protocol": "WebSocket", "port": 20002 } }
+            { "id": 1001, "world": 1, "type": "Gate", "startupOrder" : 1, "innerPort": 11001, "outer": { "protocol": "KCP",       "port": 20001 } },
+            { "id": 1002, "world": 1, "type": "Gate", "startupOrder" : 2, "innerPort": 11002, "outer": { "protocol": "WebSocket", "port": 20002 } }
           ]
         },
         {
-          "id": 2, "startupGroup": 1,
+          "id": 2, "startupOrder" : 2, "startupGroup": 1,
           "scenes": [
-            { "id": 2001, "world": 2, "type": "Gate", "innerPort": 12001, "outer": { "protocol": "KCP",  "port": 20011 } },
-            { "id": 1003, "world": 1, "type": "Web",  "innerPort": 12002, "outer": { "protocol": "HTTP", "port": 8080 } }
+            { "id": 2001, "world": 2, "type": "Gate", "startupOrder" : 1, "innerPort": 12001, "outer": { "protocol": "KCP",  "port": 20011 } },
+            { "id": 1003, "world": 1, "type": "Web", "startupOrder" : 2, "innerPort": 12002, "outer": { "protocol": "HTTP", "port": 8080 } }
           ]
         }
       ]
