@@ -1,6 +1,8 @@
 ﻿namespace LightProto.Parser
 {
 #if NET6_0_OR_GREATER
+    using System;
+
     public sealed class DateOnlyProtoParser : IProtoParser<DateOnly>
     {
         public static IProtoReader<DateOnly> ProtoReader { get; } = new DateOnlyProtoReader();

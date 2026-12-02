@@ -1,4 +1,6 @@
 #if NET5_0_OR_GREATER
+using System;
+
 namespace LightProto.Parser
 {
     public sealed class HalfProtoParser : IProtoParser<Half>

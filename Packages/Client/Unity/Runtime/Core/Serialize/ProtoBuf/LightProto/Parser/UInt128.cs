@@ -1,6 +1,8 @@
 ﻿namespace LightProto.Parser
 {
 #if NET7_0_OR_GREATER
+    using System;
+
     [ProtoSurrogateFor(typeof(UInt128))]
     [ProtoContract]
     public partial struct UInt128ProtoParser
