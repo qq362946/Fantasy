@@ -1,4 +1,5 @@
 using Scriban;
+using Scriban.Runtime;
 
 namespace Fantasy.ProtocolExport;
 
@@ -39,7 +40,12 @@ public static class TemplateHelper
                 $"Failed to parse Scriban template '{templatePath}':{Environment.NewLine}{string.Join(Environment.NewLine, template.Messages)}");
         }
 
-        return template.Render(model);
+        // 默认 LoopLimit=1000 是整个外层循环共用的预算（array.contains 也计数），协议一多就超限；0 = 不限制
+        var context = new TemplateContext { LoopLimit = 0 };
+        var globals = new ScriptObject();
+        globals.Import(model);
+        context.PushGlobal(globals);
+        return template.Render(context);
     }
 
     private static string GetTemplatePath(string language, string templateName)
