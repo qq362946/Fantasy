@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using LightProto.Parser;
+using System.Diagnostics.CodeAnalysis;
 
 namespace LightProto
 {
