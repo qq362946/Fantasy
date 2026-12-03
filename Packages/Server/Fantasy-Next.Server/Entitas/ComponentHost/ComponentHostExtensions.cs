@@ -12,7 +12,7 @@ public static class ComponentHostExtensions
         return host.GetComponentRoot(true)?.AddComponent<T>(isPool);
     }
 
-    public static T AddComponent<T>(this IComponentHost host, UInt128 id, bool isPool = true) where T : Entity, new()
+    public static T AddComponent<T>(this IComponentHost host, long id, bool isPool = true) where T : Entity, new()
     {
         return host.GetComponentRoot(true)?.AddComponent<T>(id, isPool);
     }
@@ -42,7 +42,7 @@ public static class ComponentHostExtensions
         return host.GetComponentRoot(false)?.GetComponent<T>();
     }
 
-    public static T GetComponent<T>(this IComponentHost host, UInt128 id) where T : Entity, IMultiComponent
+    public static T GetComponent<T>(this IComponentHost host, long id) where T : Entity, IMultiComponent
     {
         return host.GetComponentRoot(false)?.GetComponent<T>(id);
     }
@@ -62,7 +62,7 @@ public static class ComponentHostExtensions
         host.GetComponentRoot(false)?.RemoveComponent<T>(isDispose);
     }
 
-    public static void RemoveComponent<T>(this IComponentHost host, UInt128 id, bool isDispose = true) where T : Entity, IMultiComponent
+    public static void RemoveComponent<T>(this IComponentHost host, long id, bool isDispose = true) where T : Entity, IMultiComponent
     {
         host.GetComponentRoot(false)?.RemoveComponent<T>(id, isDispose);
     }

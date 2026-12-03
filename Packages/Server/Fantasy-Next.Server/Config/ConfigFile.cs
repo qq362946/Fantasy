@@ -14,6 +14,8 @@ internal sealed class ConfigFile
     public SessionConfig Session { get; init; }
     public RoamingConfig Roaming { get; init; }
     public DiscoveryConfig Discovery { get; init; }
+    // 实体 Id 里时间的起点，比如 "2026-01-01"；没写时区的按 UTC。不写用默认值。
+    public DateTime? EntityIdEpoch { get; init; }
 
     // 平铺写法
     public ServerConfig Server { get; init; }
@@ -116,7 +118,20 @@ internal sealed class ConfigFile
             throw new JsonException("discovery.advertiseIP must be a valid IP address");
         }
 
-        return new FantasyConfig { Network = file.Network, Session = file.Session, Roaming = file.Roaming, Discovery = file.Discovery, Server = server };
+        var epoch = Fantasy.IdFactory.EntityIdStruct.DefaultEpoch;
+
+        if (file.EntityIdEpoch is { } configured)
+        {
+            epoch = new DateTimeOffset(configured.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(configured, DateTimeKind.Utc) : configured.ToUniversalTime()).ToUnixTimeSeconds();
+        }
+
+        // Id 里的时间只有 31 位秒：起点在未来会得到负数，超过约 68 年会溢出，两种都会生成错误的 Id。
+        if (DateTimeOffset.UtcNow.ToUnixTimeSeconds() - epoch is <= 0 or > int.MaxValue)
+        {
+            throw new JsonException("entityIdEpoch must be a time in the past, no more than about 68 years ago (and the system clock must not be earlier than it)");
+        }
+
+        return new FantasyConfig { Network = file.Network, Session = file.Session, Roaming = file.Roaming, Discovery = file.Discovery, Server = server, EntityIdEpoch = epoch };
     }
 
     private ServerConfig ToServerConfig()

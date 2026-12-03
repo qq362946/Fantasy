@@ -60,7 +60,7 @@ public static class SeparateTableExtensions
     /// 按 Id 查询一个实体，并把它的分表组件一起加载回来。实体不存在时返回 null。
     /// isDeserialize 为 true 时把实体连同组件接入当前 Scene。
     /// </summary>
-    public static async FTask<T> QueryWithSeparateTables<T>(this IDatabase database, Scene scene, UInt128 id, bool isDeserialize = false) where T : Entity
+    public static async FTask<T> QueryWithSeparateTables<T>(this IDatabase database, Scene scene, long id, bool isDeserialize = false) where T : Entity
     {
         var entity = await database.Query<T>(id);
 
@@ -117,7 +117,7 @@ public static class SeparateTableExtensions
     /// <summary>
     /// 按 Id 删除一个实体和它所有的分表记录，返回实体本身是否被删掉。
     /// </summary>
-    public static async FTask<bool> RemoveWithSeparateTables<T>(this IDatabase database, UInt128 id) where T : Entity
+    public static async FTask<bool> RemoveWithSeparateTables<T>(this IDatabase database, long id) where T : Entity
     {
         var removed = await database.Remove<T>(id);
 

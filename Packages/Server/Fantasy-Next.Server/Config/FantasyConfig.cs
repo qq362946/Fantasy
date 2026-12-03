@@ -20,4 +20,9 @@ public sealed class FantasyConfig
     public DiscoveryConfig Discovery { get => _discovery; init => _discovery = value ?? new(); }
 
     public ServerConfig Server { get; init; } = new();
+
+    /// <summary>
+    /// 实体 Id 里时间的起点（Unix 秒），配置文件里的 entityIdEpoch。
+    /// </summary>
+    public long EntityIdEpoch { get; init; } = Fantasy.IdFactory.EntityIdStruct.DefaultEpoch;
 }

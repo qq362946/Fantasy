@@ -128,12 +128,9 @@ public sealed class MongoDatabase : IDatabase
     }
 
     /// <summary>
-    /// 按 Id 查找的过滤条件。Id 在库里是 16 字节的 Binary，不能直接拿数字去比。
+    /// 按 Id 查找的过滤条件。
     /// </summary>
-    public static BsonDocument IdFilter(UInt128 id) => new("_id", new BsonBinaryData(EntityBson.ToBytes(id)));
-
-    // 协程锁的键是 long：把 128 位折成 64 位。两个 Id 撞到同一个键时只是多排一次队，不影响正确性。
-    private static long LockKey(UInt128 id) => (long)(ulong)(id ^ (id >> 64));
+    public static BsonDocument IdFilter(long id) => new("_id", id);
 
     private static string CollectionName(Entity entity, string collection)
     {
@@ -158,7 +155,7 @@ public sealed class MongoDatabase : IDatabase
         // 等锁之前就取数据：这次保存存的是调用这一刻的实体。
         var document = ToDocument(entity);
 
-        using (await _lock.Wait(LockKey(id)))
+        using (await _lock.Wait(id))
         {
             await GetCollection(collection).ReplaceOneAsync(IdFilter(id), document, new ReplaceOptions { IsUpsert = true });
         }
@@ -170,15 +167,15 @@ public sealed class MongoDatabase : IDatabase
         var id = entity.Id;
         var document = ToDocument(entity);
 
-        using (await _lock.Wait(LockKey(id)))
+        using (await _lock.Wait(id))
         {
             await GetCollection(collection).InsertOneAsync(document);
         }
     }
 
-    public async FTask<T> Query<T>(UInt128 id, bool isDeserialize = false, string collection = null) where T : Entity
+    public async FTask<T> Query<T>(long id, bool isDeserialize = false, string collection = null) where T : Entity
     {
-        using (await _lock.Wait(LockKey(id)))
+        using (await _lock.Wait(id))
         {
             using var document = await GetCollection(collection ?? SeparateTableExtensions.CollectionName(typeof(T))).Find(IdFilter(id)).FirstOrDefaultAsync();
             return document == null ? null : Bind<T>(document, isDeserialize);
@@ -453,6 +450,35 @@ public sealed class MongoDatabase : IDatabase
 
     #endregion
 
+    #region 普通对象（不是 Entity）
+
+    private MongoDocumentCollection<T> Objects<T>(string collection) where T : class => new(_database, collection);
+
+    public FTask SaveObject<T>(T obj, string collection = null) where T : class => Objects<T>(collection).Save(obj);
+
+    public FTask InsertObject<T>(T obj, string collection = null) where T : class => Objects<T>(collection).Insert(obj);
+
+    public FTask InsertObjects<T>(IEnumerable<T> objects, string collection = null) where T : class => Objects<T>(collection).InsertBatch(objects);
+
+    public FTask<T> QueryObject<T>(object id, string collection = null) where T : class => Objects<T>(collection).Query(id);
+
+    public FTask<List<T>> QueryObjects<T>(System.Linq.Expressions.Expression<Func<T, bool>> filter, System.Linq.Expressions.Expression<Func<T, object>> orderBy = null, bool isAscending = true, int pageIndex = 0, int pageSize = 0, string collection = null) where T : class
+    {
+        return Objects<T>(collection).Query(filter, orderBy, isAscending, pageIndex, pageSize);
+    }
+
+    public FTask<T> FirstObject<T>(System.Linq.Expressions.Expression<Func<T, bool>> filter, string collection = null) where T : class => Objects<T>(collection).First(filter);
+
+    public FTask<long> CountObjects<T>(System.Linq.Expressions.Expression<Func<T, bool>> filter = null, string collection = null) where T : class => Objects<T>(collection).Count(filter);
+
+    public FTask<bool> ExistObject<T>(System.Linq.Expressions.Expression<Func<T, bool>> filter, string collection = null) where T : class => Objects<T>(collection).Exist(filter);
+
+    public FTask<bool> RemoveObject<T>(object id, string collection = null) where T : class => Objects<T>(collection).Remove(id);
+
+    public FTask<long> RemoveObjects<T>(System.Linq.Expressions.Expression<Func<T, bool>> filter, string collection = null) where T : class => Objects<T>(collection).Remove(filter);
+
+    #endregion
+
     private T Bind<T>(RawBsonDocument document, bool isDeserialize) where T : Entity
     {
         var entity = ToEntity(document);
@@ -470,7 +496,7 @@ public sealed class MongoDatabase : IDatabase
         return typed;
     }
 
-    public async FTask<bool> Exist<T>(UInt128 id, string collection = null) where T : Entity
+    public async FTask<bool> Exist<T>(long id, string collection = null) where T : Entity
     {
         return await GetCollection(collection ?? SeparateTableExtensions.CollectionName(typeof(T))).CountDocumentsAsync(IdFilter(id), new CountOptions { Limit = 1 }) > 0;
     }
@@ -480,9 +506,9 @@ public sealed class MongoDatabase : IDatabase
         return await GetCollection(collection ?? SeparateTableExtensions.CollectionName(typeof(T))).CountDocumentsAsync(new BsonDocument());
     }
 
-    public async FTask<bool> Remove<T>(UInt128 id, string collection = null) where T : Entity
+    public async FTask<bool> Remove<T>(long id, string collection = null) where T : Entity
     {
-        using (await _lock.Wait(LockKey(id)))
+        using (await _lock.Wait(id))
         {
             return (await GetCollection(collection ?? SeparateTableExtensions.CollectionName(typeof(T))).DeleteOneAsync(IdFilter(id))).DeletedCount > 0;
         }

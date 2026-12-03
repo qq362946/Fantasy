@@ -48,7 +48,7 @@ IDatabase database = scene.World?.Database; // World 没配置任何库时 scene
 
 scene.World.TryGetDatabase("fantasy_log", out var logDatabase); // 按名字取，只能取到成功创建的库
 
-var mongo = (MongoDatabase)scene.World.Database; // 按条件查询、分页、建索引要转成 MongoDatabase
+var mongo = (MongoDatabase)scene.World.Database; // 驱动的 FilterDefinition 条件、批量新增、建索引要转成 MongoDatabase
 
 // 数据库只能在所属 Scene 的线程上用，不要交给别的 Scene 或线程；要操作别的 Scene 的数据，给它发消息。
 // SceneLifecycle.OnCreate 时数据库已经可用，适合加载数据、建索引；OnDestroy 最先执行，这时数据库还能用，适合最后一次保存。
@@ -101,7 +101,7 @@ public sealed class PlayerSettings : Entity
 
 ```text
 {
-  _id: <16 字节 Binary，实体 Id>,
+  _id: <Int64，实体 Id>,
   _t:  "MyGame.Model.Player",                       // 类型完整名
   Account: "...", Level: 10, lv: 3, ...,
   _c: [ { _id: ..., _t: "MyGame.Model.PlayerSettings", Music: true } ]   // 组件，同样的格式递归；没有组件时没有 _c
@@ -114,10 +114,10 @@ public sealed class PlayerSettings : Entity
 
 ## 4. 按 Id 增删改查
 
-`IDatabase` 只提供按 Id 的操作：
+`IDatabase` 上按 Id 的操作（按 Lambda 条件的见第 5 节）：
 
 ```csharp
-public static async FTask<Player> LoadOrCreate(Scene scene, UInt128 playerId, string account)
+public static async FTask<Player> LoadOrCreate(Scene scene, long playerId, string account)
 {
     var database = scene.World.Database;
 
@@ -154,24 +154,25 @@ public static async FTask LevelUp(Player player)
 
 ## 5. 按条件查询
 
-按条件查询、排序、分页、批量写、建索引是 `MongoDatabase` 的方法。条件可以写成 Lambda，也可以写成驱动的 `FilterDefinition<RawBsonDocument>`，两种都有重载：
+条件写成 Lambda 的查询、排序、分页、统计、删除在 `IDatabase` 上，不用转换。驱动的 `FilterDefinition<RawBsonDocument>` 条件（同名重载）、批量写、建索引是 `MongoDatabase` 的方法：
 
 ```csharp
-var mongo = (MongoDatabase)scene.World.Database;
+var database = scene.World.Database;
+var mongo = (MongoDatabase)database;
 var level = MongoFilter.Field<Player>(d => d.Level); // 成员在库里的字段名，[BsonElement] 改过名也不会写错
 
-await mongo.Query<Player>(d => d.Level > 10 && d.Online);                         // 全部满足条件的
-await mongo.QueryOrderBy<Player>(d => d.Online, level, isAscending: false);       // 排序，orderBy 也可以直接写 d => d.Level
-await mongo.QueryByPageOrderBy<Player>(d => d.Online, pageIndex: 1, pageSize: 20, level); // 排序后分页，pageIndex 从 1 开始
-var (count, page) = await mongo.QueryCountAndByPage<Player>(d => d.Level >= 10, 1, 20, level, isAscending: false); // 分页并返回总数
-await mongo.First<Player>(d => d.Account == account);                             // 第一个，没有返回 null
-await mongo.Count<Player>(d => d.Online);
-await mongo.Exist<Player>(d => d.Account == account);
-await mongo.Sum<Player>(d => d.Level >= 10, d => d.Level);                         // 求和，小数取整，没有记录时为 0
-await mongo.Remove<Player>(d => d.Level <= 1 && d.Created < before);              // 返回删除条数；FilterDefinition 版本不能传 null
+await database.Query<Player>(d => d.Level > 10 && d.Online);                         // 全部满足条件的
+await database.QueryOrderBy<Player>(d => d.Online, level, isAscending: false);       // 排序，orderBy 也可以直接写 d => d.Level
+await database.QueryByPageOrderBy<Player>(d => d.Online, pageIndex: 1, pageSize: 20, level); // 排序后分页，pageIndex 从 1 开始
+var (count, page) = await database.QueryCountAndByPage<Player>(d => d.Level >= 10, 1, 20, level, isAscending: false); // 分页并返回总数
+await database.First<Player>(d => d.Account == account);                             // 第一个，没有返回 null
+await database.Count<Player>(d => d.Online);
+await database.Exist<Player>(d => d.Account == account);
+await database.Sum<Player>(d => d.Level >= 10, d => d.Level);                         // 求和，小数取整，没有记录时为 0
+await database.Remove<Player>(d => d.Level <= 1 && d.Created < before);              // 返回删除条数；FilterDefinition 版本不能传 null
 
 // 只取部分字段：查出来的实体缺字段，不要再 Save 回去，否则没取的字段会被默认值覆盖。要带组件就把 "_c" 也列上。
-await mongo.QueryFields<Player>(d => d.Online, new[] { MongoFilter.Field<Player>(d => d.Account) });
+await database.QueryFields<Player>(d => d.Online, new[] { MongoFilter.Field<Player>(d => d.Account) });
 
 // 批量新增，不传 collection 时用 T 的集合名。不是事务：遇到已存在的 Id 抛异常，前面的已经写入。
 await mongo.InsertBatch(players);
@@ -218,7 +219,38 @@ await mongo.Query<Player>("{ Account: 'hero' }");                               
 await mongo.Count<Player>(Builders<RawBsonDocument>.Filter.Eq("_c.Music", true)); // 组件字段：_c 是组件数组
 
 // 没有封装的操作（聚合、事务等）用 mongo.Database（驱动的 IMongoDatabase）或 mongo.GetCollection(name)。
-// _id 是 16 字节 Binary，按 Id 过滤用 MongoDatabase.IdFilter(id)。这部分自己定义的 POCO 不在框架的 AOT 保证之内。
+// _id 是 Int64，按 Id 过滤用 MongoDatabase.IdFilter(id)。这部分自己定义的 POCO 不在框架的 AOT 保证之内。
+```
+
+### 不是 Entity 的普通对象
+
+日志、排行榜快照这类不需要挂在 Scene 上的数据，可以直接存普通的类，用 `IDatabase` 上名字带 `Object` 的一组方法。对象由驱动用反射序列化，**不支持 Native AOT**；要支持 AOT 请用 Entity。
+
+```csharp
+public sealed class LoginLog
+{
+    public long Id;        // 主键：名字是 Id 的成员，或者标 [BsonId]。没有主键时抛 InvalidOperationException
+    public string Account;
+    public DateTime Time;
+}
+
+var database = scene.World.Database; // 集合名默认是类型名，每个方法都可以传 collection
+
+await database.InsertObject(log);                    // Id 已存在时抛异常
+await database.SaveObject(log);                      // 存在就整条替换，否则新增；调用时立刻取数据
+await database.InsertObjects(list);
+await database.QueryObject<LoginLog>(id);            // 按主键，没有返回 null
+await database.QueryObjects<LoginLog>(d => d.Account == account);
+await database.QueryObjects<LoginLog>(d => d.Time > since, orderBy: d => d.Time, isAscending: false, pageIndex: 1, pageSize: 20);
+await database.FirstObject<LoginLog>(d => d.Account == account);
+await database.CountObjects<LoginLog>();             // 不传条件是整个集合
+await database.ExistObject<LoginLog>(d => d.Account == account);
+await database.RemoveObject<LoginLog>(id);           // 返回是否删掉了一条
+await database.RemoveObjects<LoginLog>(d => d.Time < before); // 返回删除条数
+
+// Lambda 由驱动的 LINQ 翻译，能写的比 Entity 的多，字段名、[BsonElement] 等都按驱动的规则。
+// 和 Entity 不同，同一个主键的操作不排队：同时发起的两次保存谁先落库没有保证。
+// T 不能是 Entity。别的操作用 ((MongoDatabase)database).Database.GetCollection<T>(name)。
 ```
 
 ## 6. 分表：`[SeparateTable]`

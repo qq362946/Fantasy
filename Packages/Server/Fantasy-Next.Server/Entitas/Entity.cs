@@ -22,7 +22,7 @@ public abstract partial class Entity : IEntity, IObjectPool
     
     private EntityFactory _factory;
     private Dictionary<Type, Entity> _components;
-    private Dictionary<UInt128, Entity> _multiComponents;
+    private Dictionary<long, Entity> _multiComponents;
     private Action<Entity> _returnToPool;
     
     internal EntityFactory Factory => _factory;
@@ -37,7 +37,7 @@ public abstract partial class Entity : IEntity, IObjectPool
     /// 实体的 Id。普通组件和父实体共用同一个 Id，<see cref="IMultiComponent"/> 组件各有自己的 Id。
     /// </summary>
     [MemoryPackIgnore]
-    public UInt128 Id { get; private set; }
+    public long Id { get; private set; }
 
     /// <summary>
     /// 实体的运行时 Id，每次创建都不同；销毁后为 0。
@@ -96,7 +96,7 @@ public abstract partial class Entity : IEntity, IObjectPool
     /// <summary>
     /// 创建一个指定 Id 的实体。
     /// </summary>
-    public static T Create<T>(Scene scene, UInt128 id, bool isPool = true) where T : Entity, new()
+    public static T Create<T>(Scene scene, long id, bool isPool = true) where T : Entity, new()
     {
         var entity = CreateCore<T>(scene, id, isPool);
         scene.EntitySystemScheduler.Start(entity);
@@ -114,7 +114,7 @@ public abstract partial class Entity : IEntity, IObjectPool
     /// <summary>
     /// 按运行时类型创建一个指定 Id 的实体并执行它的 Awake。类型没有注册时抛异常。
     /// </summary>
-    public static Entity Create(Scene scene, Type type, UInt128 id, bool isPool = true)
+    public static Entity Create(Scene scene, Type type, long id, bool isPool = true)
     {
         var scheduler = scene.EntitySystemScheduler;
         var entity = EntityFactory.Get(type).Create(scene, id, isPool);
@@ -123,7 +123,7 @@ public abstract partial class Entity : IEntity, IObjectPool
     }
 
     // 只创建并登记到 Scene，不执行 Awake：组件要先挂到父实体上再 Awake。
-    internal static T CreateCore<T>(Scene scene, UInt128 id, bool isPool) where T : Entity, new()
+    internal static T CreateCore<T>(Scene scene, long id, bool isPool) where T : Entity, new()
     {
         T entity;
 
@@ -160,7 +160,7 @@ public abstract partial class Entity : IEntity, IObjectPool
     /// <summary>
     /// 创建一个指定 Id 的组件并挂到当前实体上，失败时返回 null。
     /// </summary>
-    public T AddComponent<T>(UInt128 id, bool isPool = true) where T : Entity, new()
+    public T AddComponent<T>(long id, bool isPool = true) where T : Entity, new()
     {
         // 先检查再创建：失败时不产生实体，也就不会出现没有 Awake 却执行了 Destroy 的情况。
         if (EntityFactory.For<T>().IsMulti
@@ -243,7 +243,7 @@ public abstract partial class Entity : IEntity, IObjectPool
         // 先放进当前实体，成功后才从旧父实体移走：失败时组件不会变成没有父实体的孤儿。
         if (component is IMultiComponent)
         {
-            _multiComponents ??= new Dictionary<UInt128, Entity>(PeerIdComparer.Instance);
+            _multiComponents ??= new Dictionary<long, Entity>();
 
             if (!_multiComponents.TryAdd(component.Id, component))
             {
@@ -301,7 +301,7 @@ public abstract partial class Entity : IEntity, IObjectPool
     /// <summary>
     /// 按 Id 查找 <see cref="IMultiComponent"/> 组件；Id 不存在或类型不是 T 时返回 null。
     /// </summary>
-    public T GetComponent<T>(UInt128 id) where T : Entity, IMultiComponent
+    public T GetComponent<T>(long id) where T : Entity, IMultiComponent
     {
         return _multiComponents != null && _multiComponents.TryGetValue(id, out var component) ? component as T : null;
     }
@@ -355,7 +355,7 @@ public abstract partial class Entity : IEntity, IObjectPool
     /// <summary>
     /// 按 Id 移除 <see cref="IMultiComponent"/> 组件；类型不是 T 时不处理。
     /// </summary>
-    public void RemoveComponent<T>(UInt128 id, bool isDispose = true) where T : Entity, IMultiComponent
+    public void RemoveComponent<T>(long id, bool isDispose = true) where T : Entity, IMultiComponent
     {
         if (_multiComponents != null && _multiComponents.TryGetValue(id, out var component) && component is T)
         {

@@ -8,7 +8,7 @@ using MongoDB.Bson.Serialization.Serializers;
 namespace Fantasy.Entitas;
 
 // 实体的 Bson 序列化（保存到数据库用）。一个实体写成一个文档：
-//   { _id: Id(16 字节 Binary), _t: 类型完整名, 用户字段..., _c: [ 子组件文档(同样的格式，递归) ] }
+//   { _id: Id(Int64), _t: 类型完整名, 用户字段..., _c: [ 子组件文档(同样的格式，递归) ] }
 // 用户字段由源码生成器为每个标了 [EntitySerialize(Database = true)] 的类型生成读写代码，运行时没有反射。
 // 只有标了 Database 的组件才跟随，其中标了 [SeparateTable] 的不写在这里（它们单独存一条记录）；Scene、PeerId、Parent 不写，读出来后用 Deserialize(scene) 接入 Scene。
 public abstract partial class Entity
@@ -24,7 +24,7 @@ public abstract partial class Entity
 
         writer.WriteStartDocument();
         writer.WriteName("_id");
-        EntityBson.WriteUInt128(writer, Id);
+        writer.WriteInt64(Id);
         writer.WriteName("_t");
         writer.WriteString(factory.TypeName);
         factory.BsonWrite(writer, this);
@@ -82,7 +82,7 @@ public abstract partial class Entity
     internal static Entity ReadBson(IBsonReader reader)
     {
         Entity entity = null;
-        UInt128 id = 0;
+        long id = 0;
         // 成员名不解码成字符串：解码器直接拿字节在前缀树里匹配，得到成员的序号。
         var decoder = _reservedDecoder ??= new TrieNameDecoder<int>(EntityBson.ReservedNames);
         reader.ReadStartDocument();
@@ -94,7 +94,7 @@ public abstract partial class Entity
 
             if (index == EntityBson.IdName)
             {
-                id = EntityBson.ReadUInt128(reader);
+                id = EntityBson.ReadInt64(reader);
                 continue;
             }
 

@@ -82,7 +82,7 @@ public abstract class EntityFactory
         _isMemoryPackable = isMemoryPackable;
     }
 
-    internal abstract Entity Create(Scene scene, UInt128 id, bool isPool);
+    internal abstract Entity Create(Scene scene, long id, bool isPool);
 
     // 一个还没有接入 Scene 的空实例，给 Bson 反序列化填字段用。
     internal abstract Entity New();
@@ -200,7 +200,7 @@ public abstract class EntityFactory
     {
         public static readonly Factory<T> Instance = new();
 
-        internal override Entity Create(Scene scene, UInt128 id, bool isPool) => Entity.CreateCore<T>(scene, id, isPool);
+        internal override Entity Create(Scene scene, long id, bool isPool) => Entity.CreateCore<T>(scene, id, isPool);
 
         internal override Entity New() => new T();
 

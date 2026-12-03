@@ -4,7 +4,7 @@ using MemoryPack;
 namespace Fantasy.Entitas;
 
 // 实体的 MemoryPack 序列化。一个实体写成：
-//   类型 Id(long) + Id(UInt128) + 用户字段(该类型自己生成的 Formatter) + 子组件个数(int) + 每个子组件(同样的格式，递归)
+//   类型 Id(long) + Id(long) + 用户字段(该类型自己生成的 Formatter) + 子组件个数(int) + 每个子组件(同样的格式，递归)
 // Scene、PeerId、Parent 不写：它们只在运行时有意义，反序列化后由 Deserialize(scene) 重新建立。
 public abstract partial class Entity
 {
@@ -94,7 +94,7 @@ public abstract partial class Entity
             throw new MemoryPackSerializationException($"Entity type not found for type id {typeId}: the type was renamed, removed, or its assembly is not loaded");
         }
 
-        var id = reader.ReadUnmanaged<UInt128>();
+        var id = reader.ReadUnmanaged<long>();
         var entity = factory.Deserialize(ref reader);
         entity._factory = factory;
         entity.Id = id;

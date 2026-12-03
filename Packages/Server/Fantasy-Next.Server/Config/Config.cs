@@ -1,5 +1,3 @@
-using System.Text.Json;
-using Fantasy.ConfigTable;
 using Fantasy.Helper;
 
 namespace Fantasy;
@@ -40,8 +38,7 @@ public static class Config
             config.Roaming.MaxPendingPackets = new RoamingConfig().MaxPendingPackets;
         }
 
+        Fantasy.IdFactory.EntityIdStruct.Epoch = config.EntityIdEpoch;
         _fantasyConfig = config;
     }
-
-    
 }

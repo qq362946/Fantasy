@@ -7,6 +7,7 @@
   "required": ["worlds", "machines"],
   "properties": {
     "$schema": { "type": "string" },
+    "entityIdEpoch": { "description": "实体 Id 里时间的起点，比如 \"2026-01-01\"；没写时区的按 UTC。必须是过去的时间，从它算起 Id 能用约 68 年。上线后不能改，所有进程必须一致，否则会生成重复的 Id。", "type": "string", "default": "2026-01-01" },
     "network": {
       "description": "网络参数。",
       "type": "object",

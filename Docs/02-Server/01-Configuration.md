@@ -23,6 +23,10 @@
 
   // ───── 运行参数：全部可选，不写就用默认值 ─────
 
+  // 实体 Id 里时间的起点，默认 "2026-01-01"；没写时区的按 UTC。必须是过去的时间，从它算起 Id 能用约 68 年。
+  // 上线后不能改，所有进程必须一致，否则会生成重复的 Id。
+  "entityIdEpoch": "2026-01-01",
+
   "network": {
     // 单条消息最大字节数，默认 1048560（约 1 MB），≤ 0 时用默认值。对外、对内的消息都受它限制。
     // 客户端有自己的上限（Client.Start 的 maxMessageSize 参数），调大时两端要一起改。
@@ -119,7 +123,7 @@
 
 - **Scene Id 和进程 Id 只占 16 位**，要控制在 1 ~ 65535。配置校验不检查这个上限，超出的部分会溢出到 Id 的其他字段，造成 Id 冲突。
   ```text
-  EntityId (UInt128) = Time(48)      | SceneId(16) | Sequence(64)
+  EntityId (long)    = 0(1) | Time(31) | SceneId(16) | Sequence(16)
   PeerId   (UInt128) = ProcessId(16) | SceneId(16) | Sequence(96)
   ```
 - **端口**：同一台机器上，所有 Scene 的 `innerPort` 和 `outer.port` 合在一起不能重复，即使一个走 TCP、一个走 UDP（KCP）也不行。不同机器之间可以用相同的端口。

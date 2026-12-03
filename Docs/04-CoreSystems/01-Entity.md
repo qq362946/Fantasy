@@ -131,12 +131,12 @@ var host = state.GetHost<Session>();
 
 ## 4. Id 与 PeerId
 
-每个实体有两个 128 位的 Id：
+每个实体有两个 Id：`Id` 是 `long`（恒为正数，方便发给客户端），`PeerId` 是 `UInt128`（只在服务器内部使用）：
 
 | | `Id` | `PeerId` |
 |---|---|---|
 | 用途 | 业务主键，保存到数据库 | 运行时在 Scene 里查找实体、判断引用是否失效 |
-| 组成 | 时间(48) + SceneId(16) + 序号(64) | ProcessId(16) + SceneId(16) + 序号(96) |
+| 组成 | 符号位(1) + 时间(31，秒) + SceneId(16) + 序号(16) | ProcessId(16) + SceneId(16) + 序号(96) |
 | 唯一性 | 普通组件和父实体共用 | 永不重复，对象池复用后也会重新生成 |
 
 ```csharp
@@ -145,8 +145,8 @@ var entity = scene.GetEntity(peerId) as Player;                    // 不确定�
 if (scene.TryGetEntity<Player>(peerId, out var player)) { }        // 找到但类型不符时抛 InvalidCastException
 
 // 拆出 Id 的各段（命名空间 Fantasy.IdFactory）；PeerIdStruct 用法相同，字段是 ProcessId、SceneId、Sequence
-EntityIdStruct parsed = player.Id;   // 和 UInt128 互相隐式转换
-var createdAt = parsed.Time;         // 自 1970-01-01 UTC 起的毫秒数
+EntityIdStruct parsed = player.Id;   // 和 long 互相隐式转换
+var createdAt = parsed.Time;         // 自起点（Fantasy.jsonc 的 entityIdEpoch，默认 2026-01-01 UTC）起的秒数，加上 EntityIdStruct.Epoch 就是 Unix 秒
 var sceneId   = EntityIdStruct.GetSceneId(player.Id); // 是生成这个 Id 的 Scene，实体传送到别的 Scene 后也不变
 ```
 

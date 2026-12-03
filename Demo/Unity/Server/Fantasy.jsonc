@@ -43,4 +43,5 @@
   //   "network": { "maxMessageSize": 1048560 },
   //   "session": { "idleTimeout": 8000, "idleInterval": 5000 },
   //   "roaming": { "migrateTimeout": 10000, "maxPendingPackets": 256 }
+  //   "entityIdEpoch": "2026-01-01"
 }
