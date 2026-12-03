@@ -6,7 +6,7 @@ namespace Fantasy;
 
 public static class Client
 {
-    public const string VERSION = "Fantasy.DotNet 1.0.0";
+    public const string VERSION = "Fantasy.DotNet 1.0.3";
     
     private static Task _closeTask;
     private static Thread _thread;

@@ -11,7 +11,7 @@ public static class Host
     /// <summary>
     /// Fantasy版本
     /// </summary>
-    public const string VERSION = "Fantasy Next 1.0.0";
+    public const string VERSION = "Fantasy Next 1.0.3";
     
     /// <summary>
     /// Host 的Task

@@ -10,7 +10,7 @@
     <!-- NuGet：dotnet pack -c Release -->
     <PropertyGroup>
         <PackageId>Fantasy-Next.Server</PackageId>
-        <Version>1.0.0</Version>
+        <Version>1.0.3</Version>
         <Authors>qq362946</Authors>
         <Description>Fantasy-Next 服务器框架。</Description>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
