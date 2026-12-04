@@ -14,7 +14,7 @@
 | ▶️ 启动 | [01-Startup](01-Startup/) | 用默认配置启动服务器、.NET 客户端、Unity 客户端 |
 | 🖥️ 服务器 | [02-Server](02-Server/) | 配置、启动、Scene 生命周期、日志、数据库 |
 | 🌐 网络通信 | [03-Networking](03-Networking/) | 协议、Session、消息处理器、服务器间通信、漫游、HTTP |
-| 🧩 核心系统 | [04-CoreSystems](04-CoreSystems/) | Entity、事件、定时器、FTask、协程锁、对象池 |
+| 🧩 核心系统 | [04-CoreSystems](04-CoreSystems/) | Entity、事件、定时器、FTask、协程锁、对象池、Unity 客户端的实体系统 |
 | 🚧 进阶主题 | [05-Advanced](05-Advanced/) | 服务发现、程序集、源码生成器、热重载、Native AOT |
 
 ---
@@ -163,6 +163,12 @@
   - 池化集合 `PooledList` 等，集合池 `ListPool` 等，`OneToManyList`
   - 框架中的池化对象，客户端差异
 
+- ✅ [08-UnityEntity.md](04-CoreSystems/08-UnityEntity.md) - Unity 客户端的实体系统
+  - 可选的单独包 `com.fantasy.next.unity.entitas`，和网络无关
+  - 安装与 `FANTASY` 编译符号，`Scene.Create()`，实体、组件、`EntityReference`
+  - 生命周期系统：`AwakeSystem`、`UpdateSystem`、`LateUpdateSystem`、`FixedUpdateSystem`、`DestroySystem`
+  - 运行时面板，热更程序集手动注册，和服务器实体系统的区别
+
 ---
 
 ### 🚧 [05-Advanced](05-Advanced/) - 进阶主题
@@ -209,13 +215,14 @@
 4. [Session 与客户端通信](03-Networking/03-Session.md) —— 连接、心跳、断线
 5. [消息处理器](03-Networking/04-MessageHandler.md) 中的「客户端推送处理器」
 6. [定时器](04-CoreSystems/04-Timer.md)、[日志系统](02-Server/04-Logging.md) 中的客户端小节
+7. Unity 里想用实体、组件、系统组织逻辑时，读 [Unity 客户端的实体系统](04-CoreSystems/08-UnityEntity.md)（可跳过）
 
 ### 全栈开发者 🌐
 
 1. [通过包管理器安装](00-Installation/01-Package.md) 服务器和 .NET 客户端，按 [启动服务器](01-Startup/01-Server.md) → [启动 .NET 客户端](01-Startup/02-DotNetClient.md) 跑通端到端
 2. [配置](02-Server/01-Configuration.md) → [命令行与部署](02-Server/02-CommandLine.md) → [Scene 与生命周期](02-Server/03-SceneAndLifecycle.md)
 3. [协议](03-Networking/01-Protocol.md) → [导出工具](03-Networking/02-ProtocolExport.md) → [Session](03-Networking/03-Session.md) → [消息处理器](03-Networking/04-MessageHandler.md)
-4. [核心系统](04-CoreSystems/) 全部七篇
+4. [核心系统](04-CoreSystems/) 前七篇（第八篇是 Unity 客户端的实体系统，用到 Unity 时再看）
 5. [服务器间通信](03-Networking/05-InnerMessaging.md) → [漫游与传送](03-Networking/06-Roaming.md)
 6. 需要 Unity 时再读 [通过包管理器安装 · Unity 客户端](00-Installation/01-Package.md#unity-客户端)
 7. [进阶主题](05-Advanced/)：服务发现、热重载、Native AOT

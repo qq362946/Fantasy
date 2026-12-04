@@ -5,7 +5,8 @@
         "Fantasy-Next.Demo",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
-        "Fantasy-Next.Unity"
+        "Fantasy-Next.Unity",
+        "Fantasy-Next.Unity.Entitas"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

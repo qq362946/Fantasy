@@ -78,7 +78,7 @@ AI 会下载 4 个 Skills 并装到它自己的 skills 目录。也可以手动�
 | `fantasy` | 核心知识：思维模型、易错点、按任务索引的文档 |
 | `fantasy-setup` | 搭建项目：安装包、写入口、协议目录、跑通连接 |
 | `fantasy-add-message` | 新增消息：协议 → 导出 → 两端处理器 → 发送方 |
-| `fantasy-unity` | Unity 客户端：安装、程序集注册、连接、推送、WebGL |
+| `fantasy-unity` | Unity 客户端：安装、程序集注册、连接、推送、WebGL、实体系统 |
 
 ### 第二步：一句话安装框架
 
@@ -385,7 +385,7 @@ Fantasy-Next 不是 Fantasy 的增量升级，API 有较大变化，**不能直�
 | 🖥️ **Windows / 🐧 Linux / 🍎 macOS 服务器** | ✅ 支持 | `Fantasy-Next.Server`，.NET 10 / 11 |
 | 🚀 **Native AOT** | ✅ 支持 | 见 [Native AOT](Docs/05-Advanced/03-SourceGenerator.md#5-native-aot) |
 | 📟 **.NET 客户端** | ✅ 支持 | `Fantasy-Next.DotNet`，.NET 10 / 11：控制台、WPF、WinForms，机器人、压测、工具 |
-| 🎮 **Unity** | ✅ 支持 | `com.fantasy.unity`，2022.3.62f1+，TCP / KCP / WebSocket，主线程回调，支持 IL2CPP |
+| 🎮 **Unity** | ✅ 支持 | `com.fantasy.next.unity`，2022.3.62f1+，TCP / KCP / WebSocket，主线程回调，支持 IL2CPP |
 | 🌐 **Unity WebGL (H5)** | ✅ 支持 | 使用 WebSocket 协议，https 页面需 `wss://` |
 | 🤖 **AI 编程助手** | ✅ 支持 | Claude Code、Codex、Cursor、GitHub Copilot 等支持 Agent Skills 的工具，见 [AI Skills](Plugins/fantasy/README.md) |
 
@@ -413,7 +413,8 @@ FantasyNext/
 │   │   └── Config/                         # Fantasy.jsonc 默认配置与 Fantasy.schema.json
 │   └── Client/
 │       ├── DotNet/                         # .NET 客户端（NuGet 包 Fantasy-Next.DotNet）及其源码生成器
-│       └── Unity/                          # Unity 客户端（UPM 包 com.fantasy.unity）
+│       ├── Unity/                          # Unity 客户端（UPM 包 com.fantasy.next.unity）
+│       └── Unity.Entitas/                  # Unity 客户端的实体系统（可选的 UPM 包 com.fantasy.next.unity.entitas）
 ├── Tools/
 │   ├── ProtocolExport/                     # 协议导出工具 + NetworkProtocol（.proto、RoamingType.conf）
 │   └── ProtocolEditor/                     # 协议可视化编辑器（Avalonia）
@@ -465,7 +466,7 @@ Fantasy.Host.Run(args);
 |------|------|------|
 | **Demo/DotNet** | 请求响应、单向消息与全部字段类型、服务器推送、Gate → Map 内网通信、漫游、传送与传送中发消息、Scene 生命周期；客户端自动核对结果，可作冒烟测试 | [README](Demo/DotNet/README.md) |
 | **Demo/Http** | 只有 Web Scene 的服务器：GET / POST 接口、参数校验、Scene 定时器等待、`HttpLifecycle` 配置 CORS | [README](Demo/Http/README.md) |
-| **Demo/Unity** | 服务器 + Unity 客户端工程，演示 `com.fantasy.unity` 的接入方式 | [Demo/Unity](Demo/Unity/) |
+| **Demo/Unity** | 服务器 + Unity 客户端工程，演示 `com.fantasy.next.unity` 的接入方式 | [Demo/Unity](Demo/Unity/) |
 
 ---
 
@@ -478,7 +479,7 @@ Fantasy.Host.Run(args);
 | ▶️ **启动** | [服务器](Docs/01-Startup/01-Server.md) · [.NET 客户端](Docs/01-Startup/02-DotNetClient.md) · [Unity 客户端](Docs/01-Startup/03-Unity.md) |
 | 🖥️ **服务器** | [配置](Docs/02-Server/01-Configuration.md) · [命令行与部署](Docs/02-Server/02-CommandLine.md) · [Scene 与生命周期](Docs/02-Server/03-SceneAndLifecycle.md) · [日志](Docs/02-Server/04-Logging.md) · [数据库](Docs/02-Server/05-Database.md) |
 | 🌐 **网络通信** | [协议](Docs/03-Networking/01-Protocol.md) · [导出工具](Docs/03-Networking/02-ProtocolExport.md) · [Session](Docs/03-Networking/03-Session.md) · [消息处理器](Docs/03-Networking/04-MessageHandler.md) · [服务器间通信](Docs/03-Networking/05-InnerMessaging.md) · [漫游与传送](Docs/03-Networking/06-Roaming.md) · [HTTP](Docs/03-Networking/07-Http.md) |
-| 🧩 **核心系统** | [Entity](Docs/04-CoreSystems/01-Entity.md) · [事件系统](Docs/04-CoreSystems/02-Event.md) · [EventAwaiter](Docs/04-CoreSystems/03-EventAwaiter.md) · [定时器](Docs/04-CoreSystems/04-Timer.md) · [FTask](Docs/04-CoreSystems/05-FTask.md) · [协程锁](Docs/04-CoreSystems/06-CoroutineLock.md) · [对象池](Docs/04-CoreSystems/07-ObjectPool.md) |
+| 🧩 **核心系统** | [Entity](Docs/04-CoreSystems/01-Entity.md) · [事件系统](Docs/04-CoreSystems/02-Event.md) · [EventAwaiter](Docs/04-CoreSystems/03-EventAwaiter.md) · [定时器](Docs/04-CoreSystems/04-Timer.md) · [FTask](Docs/04-CoreSystems/05-FTask.md) · [协程锁](Docs/04-CoreSystems/06-CoroutineLock.md) · [对象池](Docs/04-CoreSystems/07-ObjectPool.md) · [Unity 实体系统](Docs/04-CoreSystems/08-UnityEntity.md) |
 | 🚧 **进阶** | [服务发现](Docs/05-Advanced/01-SceneDiscovery.md) · [程序集](Docs/05-Advanced/02-Assembly.md) · [源码生成器](Docs/05-Advanced/03-SourceGenerator.md) · [热重载](Docs/05-Advanced/04-HotReload.md) |
 
 完整目录与学习路径：**[📖 Docs/README.md](Docs/README.md)**

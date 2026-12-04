@@ -1,0 +1,20 @@
+{
+    "name": "Fantasy-Next.Unity.Entitas.Editor",
+    "rootNamespace": "",
+    "references": [
+        "Fantasy-Next.Unity.Entitas",
+        "Fantasy-Next.Unity",
+        "Fantasy-Next.Unity.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

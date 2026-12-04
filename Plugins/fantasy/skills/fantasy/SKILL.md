@@ -1,6 +1,6 @@
 ---
 name: fantasy
-description: Fantasy C# 游戏服务器框架最新版本（代号 Next，含 .NET 与 Unity 客户端）的开发知识：Scene 线程模型、Fantasy.jsonc 配置、.proto 协议与 ProtocolExport 导出、消息处理器、PeerMessenger 服务器间通信、漫游与 Terminus 传送、Entity、事件、定时器、FTask、协程锁、MongoDB、HTTP、服务发现、热重载。只要项目引用了 Fantasy-Next.Server / Fantasy-Next.DotNet / com.fantasy.unity，或代码里出现 Fantasy.jsonc、`using Fantasy`、FTask、Session、Scene、[Message]、[Event]、[Collectible]、*_AssemblyInitializer、`option (NetworkProtocol)` 的 .proto，就使用这个 skill——包括写新功能、加协议和处理器、排查“消息没反应 / 连接被断开 / 处理器不执行 / 启动失败”、做部署和配置，用户说“用 Fantasy 实现 / 做 / 写 XX”“Fantasy 框架怎么 XX”，或提到 Fantasy、fantasy、Fantasy-Next、FantasyNext 时都使用；即使用户没有提到框架名字，只要项目里有上面这些特征也使用。
+description: Fantasy C# 游戏服务器框架最新版本（代号 Next，含 .NET 与 Unity 客户端）的开发知识：Scene 线程模型、Fantasy.jsonc 配置、.proto 协议与 ProtocolExport 导出、消息处理器、PeerMessenger 服务器间通信、漫游与 Terminus 传送、Entity、事件、定时器、FTask、协程锁、MongoDB、HTTP、服务发现、热重载。只要项目引用了 Fantasy-Next.Server / Fantasy-Next.DotNet / com.fantasy.next.unity，或代码里出现 Fantasy.jsonc、`using Fantasy`、FTask、Session、Scene、[Message]、[Event]、[Collectible]、*_AssemblyInitializer、`option (NetworkProtocol)` 的 .proto，就使用这个 skill——包括写新功能、加协议和处理器、排查“消息没反应 / 连接被断开 / 处理器不执行 / 启动失败”、做部署和配置，用户说“用 Fantasy 实现 / 做 / 写 XX”“Fantasy 框架怎么 XX”，或提到 Fantasy、fantasy、Fantasy-Next、FantasyNext 时都使用；即使用户没有提到框架名字，只要项目里有上面这些特征也使用。
 ---
 
 # Fantasy
@@ -14,7 +14,7 @@ Fantasy 是一个 C# 分布式游戏服务器框架。本 skill 讲的是它的�
 - **注册靠源码生成器，没有反射。** 每个程序集生成一个 `<程序集名>_AssemblyInitializer`（命名空间 `Fantasy.Generated`，程序集名里的 `.` 和 `-` 换成 `_`），**每个程序集都要在 `Host.Run` 之前 `await ...Initialize()` 一次**，漏了的程序集里的处理器、事件、实体系统全部静默失效。
 - **协议是两端共用的语言。** `.proto` 写在 `Outer/`（客户端↔服务器，ProtoBuf）或 `Inner/`（服务器↔服务器，MemoryPack），用 ProtocolExport 导出成 C#，生成代码不要手改。
 - **对象大多是池化的**：消息、实体、`FTask` 用完会回到对象池被复用，持有过期引用是一类典型 bug。
-- **Entity 是可选的。** 不用 Entity 也能用框架；只有 Scene / Session 组件、MongoDB 存取、Terminus 传送实体依赖它。
+- **Entity 是可选的。** 不用 Entity 也能用框架；只有 Scene / Session 组件、MongoDB 存取、Terminus 传送实体依赖它。Unity 客户端的实体系统是另一个包（`com.fantasy.next.unity.entitas`），写法相同但 API 有差别，见 `unity-entity.md`，不要把服务器的 `PeerId`、`[Entity("Map")]`、`[EntitySerialize]` 写到 Unity 里。服务器的实体和 Scene 另有 `RuntimeId`（和 `PeerId` 同值），是为了和 Unity 共用代码，纯服务器代码照常用 `PeerId`。
 
 ## 2. 开工前先摸清项目
 
@@ -94,6 +94,7 @@ Fantasy 是一个 C# 分布式游戏服务器框架。本 skill 讲的是它的�
 | 日志、接入 Serilog / NLog | `logging.md` |
 | MongoDB 存取、条件查询、分表 | `database.md`（实体部分先看 `entity.md`） |
 | 实体、组件、生命周期系统、序列化 | `entity.md` |
+| Unity 客户端里的实体、组件、Update / LateUpdate / FixedUpdate 系统 | `unity-entity.md` |
 | 事件 / 等待某件事发生 | `event.md` / `event-awaiter.md` |
 | 延时、定时、重复执行 | `timer.md` |
 | FTask、`Coroutine()`、`WaitAll`、取消令牌 | `ftask.md` |

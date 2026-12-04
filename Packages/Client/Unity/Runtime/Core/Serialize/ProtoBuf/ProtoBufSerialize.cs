@@ -185,7 +185,7 @@ namespace Fantasy.Serialize
             return new InvalidOperationException(
                 $"协议 {type.FullName} 没有注册：它所在的程序集 {assembly} 还没有注册到框架。" +
                 $"请在 Unity 菜单 Fantasy → 程序集注册 里注册 {assembly}，或在连接前调用它生成的 XXX_AssemblyInitializer.Initialize()。" +
-                $"如果 {assembly} 不在列表里，检查它是否引用了 Fantasy.Next.Unity 并定义了 FANTASY。");
+                $"如果 {assembly} 不在列表里，检查它是否引用了 Fantasy-Next.Unity 并定义了 FANTASY。");
         }
 
         public byte[] Serialize(Type type, IMessage obj)

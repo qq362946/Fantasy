@@ -10,7 +10,7 @@
 > - [数据库（MongoDB）](database.md)：`Save`、`Query` 的参数和返回值都是 Entity；
 > - [漫游与传送](roaming.md)：Terminus 传送的是实体和它的组件。
 >
-> 实体系统只在服务器包 `Fantasy-Next.Server` 里有，.NET 客户端和 Unity 客户端没有。
+> 本文讲的是服务器包 `Fantasy-Next.Server` 里的实体系统。.NET 客户端没有实体系统；Unity 客户端有一个单独的可选包，写法相同但没有序列化、数据库和传送，见 [Unity 客户端的实体系统](unity-entity.md)。
 
 实体系统的思路：实体只放数据，组件也是实体，挂在父实体下面形成一棵树；Awake、Update、Destroy 等逻辑写在单独的**系统**类里，由源码生成器在编译期注册，运行时不用反射。每个实体属于一个 Scene，在这个 Scene 的线程上创建、更新、销毁，不用加锁。
 
@@ -153,6 +153,8 @@ var sceneId   = EntityIdStruct.GetSceneId(player.Id); // 是生成这个 Id 的 
 ```
 
 SceneId 编进了实体 Id，所以 `Fantasy.jsonc` 里 Scene 的 `id` 上线后不要改。
+
+实体和 Scene 上还有一个 `RuntimeId`，它和 `PeerId` 是同一个值，只是换了个名字：[Unity 客户端的实体系统](unity-entity.md) 里运行时 Id 叫 `RuntimeId`，想让一段实体代码在服务器和 Unity 两边都能编译时，用 `RuntimeId` 和 `scene.GetEntity(entity.RuntimeId)`。两边的类型不同（服务器是 `UInt128`，Unity 是 `long`），共用的代码里用 `var` 接，不要写死类型。
 
 ## 5. EntityReference：安全引用
 

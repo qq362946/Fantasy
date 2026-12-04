@@ -6,7 +6,8 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "Fantasy-Next.Unity.Editor",
-        "Fantasy-Next.Unity"
+        "Fantasy-Next.Unity",
+        "Fantasy-Next.Unity.Entitas"
     ],
     "includePlatforms": [
         "Editor"

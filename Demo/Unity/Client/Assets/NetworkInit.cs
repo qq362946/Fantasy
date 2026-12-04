@@ -6,11 +6,11 @@ using Fantasy;
 using UnityEngine;
 
 /// <summary>
-/// Fantasy 演示入口（挂在 SampleScene 里）。
+/// Fantasy 网络演示入口（挂在 Assets/Scenes/NetworkExamples 场景里）。实体系统的演示在另一个场景 EntityExamples 里，入口是 EntityInit。
 /// 启动客户端，注册生成的协议，然后运行 Examples 里的例子；屏幕上可以单独运行某个例子，并看到每一步的输出。
 /// 用法：先启动 Demo/Unity/Server，再在 Unity 里进入播放模式。
 /// </summary>
-public class Init : MonoBehaviour
+public class NetworkInit : MonoBehaviour
 {
     private enum State { Waiting, Running, Passed, Failed }
 

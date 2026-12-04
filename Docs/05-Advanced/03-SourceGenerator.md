@@ -90,7 +90,7 @@ dotnet run --project Tests/AotCheck/AotCheck.csproj
 
 它覆盖了实体、组件、实体系统、MemoryPack 和 Bson 序列化、数据库 Lambda 条件的翻译、MongoDB 读写、`MongoDatabaseLifecycle`。**网络、HTTP、漫游没有经过这个检查**，其中 HTTP 服务基于 ASP.NET Core MVC 控制器，ASP.NET Core 官方不支持 MVC 在 Native AOT 下运行。Native AOT 下也不能[热重载](04-HotReload.md)。
 
-客户端的生成器是单独的：.NET 客户端是 `Fantasy-Next.DotNet.SourceGenerator`，Unity 客户端是包内自带的生成器，都只生成网络相关的注册代码。
+客户端的生成器是单独的：.NET 客户端是 `Fantasy-Next.DotNet.SourceGenerator`，Unity 客户端是包内自带的生成器，都只生成网络相关的注册代码。Unity 的实体包 `com.fantasy.next.unity.entitas` 另有自己的生成器，只生成实体系统的注册代码（`<程序集名>_EntitySystemRegistrar`），同样只处理定义了 `FANTASY` 的程序集，见 [Unity 客户端的实体系统](../04-CoreSystems/08-UnityEntity.md)。
 
 ## 相关文档
 

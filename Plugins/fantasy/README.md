@@ -6,10 +6,10 @@
 
 | skill | 什么时候用 |
 |-------|-----------|
-| `fantasy` | 核心知识：思维模型、最容易写错的地方、按任务索引的 28 篇文档。写任何 Fantasy 代码都会用到 |
+| `fantasy` | 核心知识：思维模型、最容易写错的地方、按任务索引的 29 篇文档。写任何 Fantasy 代码都会用到 |
 | `fantasy-setup` | 从零搭服务器和 .NET 客户端，或者把 Fantasy 接进已有的解决方案 |
 | `fantasy-add-message` | 新增一条消息：选接口类型、写 .proto、导出、写两端处理器和发送方 |
-| `fantasy-unity` | Unity 客户端：安装、登记程序集、连接、处理推送、WebGL |
+| `fantasy-unity` | Unity 客户端：安装、登记程序集、连接、处理推送、WebGL，以及可选的实体系统 |
 
 > 四个 skill 要一起装：`fantasy-setup`、`fantasy-add-message`、`fantasy-unity` 都会读 `fantasy` 里的文档。
 

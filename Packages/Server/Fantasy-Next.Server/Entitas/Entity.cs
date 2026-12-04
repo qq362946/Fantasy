@@ -46,6 +46,13 @@ public abstract partial class Entity : IEntity, IObjectPool
     public UInt128 PeerId { get; private set; }
 
     /// <summary>
+    /// 和 <see cref="PeerId"/> 是同一个值。Unity 客户端的实体包里运行时 Id 叫 RuntimeId，用这个名字写的代码两端可以共用。
+    /// 注意类型不同：这里是 <see cref="UInt128"/>，客户端是 long，共用的代码里用 var 接。
+    /// </summary>
+    [MemoryPackIgnore]
+    public UInt128 RuntimeId => PeerId;
+
+    /// <summary>
     /// 父实体；没有挂在任何实体下时为 null。
     /// </summary>
     [MemoryPackIgnore]

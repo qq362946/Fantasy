@@ -103,6 +103,12 @@ Work/
 
 之后注册程序集的步骤与包管理器方式相同，见 [通过包管理器安装 · Unity 客户端](install-package.md#unity-客户端)。
 
+要用可选的实体系统时，再加一行（它依赖上面的 `com.fantasy.next.unity`），用法见 [Unity 客户端的实体系统](unity-entity.md)：
+
+```json
+"com.fantasy.next.unity.entitas": "file:../../FantasyNext/Packages/Client/Unity.Entitas"
+```
+
 ## 4. 升级
 
 在克隆目录执行 `git pull`，再重新构建（Unity 回到编辑器会自动重新编译）。你的 `Fantasy.jsonc` 不会变，新版本新增的字段对照仓库里的 `Packages/Server/Config/Fantasy.jsonc` 补上。

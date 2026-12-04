@@ -9,8 +9,9 @@ Fantasy-Next 按运行端分成三个包，按你的项目选一个装上即可�
 | `Fantasy-Next.Server` | 服务器 | .NET 10 / 11（`net10.0`、`net11.0`） | NuGet |
 | `Fantasy-Next.DotNet` | .NET 客户端：机器人、压测、工具 | .NET 10 / 11（`net10.0`、`net11.0`） | NuGet |
 | `com.fantasy.next.unity` | Unity 客户端 | Unity 2022.3.62f1+ | OpenUPM |
+| `com.fantasy.next.unity.entitas` | Unity 客户端的实体系统（可选），依赖 `com.fantasy.next.unity` | Unity 2022.3.62f1+ | OpenUPM |
 
-> **注意**：同一个项目及其依赖链上只能引用一个包。
+> **注意**：前三个包同一个项目及其依赖链上只能引用一个。`com.fantasy.next.unity.entitas` 是 Unity 客户端的附加包，和 `com.fantasy.next.unity` 一起装。
 
 ## 服务器与 .NET 客户端
 
@@ -59,7 +60,7 @@ dotnet add package Fantasy-Next.DotNet    # 客户端项目
 
 ## Unity 客户端
 
-Unity 包通过 [OpenUPM](https://openupm.com/packages/com.fantasy.unity/) 发布。OpenUPM 是 Unity Package Manager 的第三方注册表，添加一次注册表后，就能在 Package Manager 里安装和更新。
+Unity 包通过 [OpenUPM](https://openupm.com/packages/com.fantasy.next.unity/) 发布。OpenUPM 是 Unity Package Manager 的第三方注册表，添加一次注册表后，就能在 Package Manager 里安装和更新。
 
 ### 方式一：Package Manager 界面（推荐）
 
@@ -108,8 +109,12 @@ Unity 包通过 [OpenUPM](https://openupm.com/packages/com.fantasy.unity/) 发�
 
 ### 安装后：注册程序集
 
-1. 在需要使用 Fantasy 的程序集的 **Assembly Definition References** 里加上 `Fantasy.Next.Unity`。
+1. 在需要使用 Fantasy 的程序集的 **Assembly Definition References** 里加上 `Fantasy-Next.Unity`。
 2. 打开 **Fantasy → 程序集注册**，打开该程序集的开关。窗口会写入 `csc.rsp`（`-define:FANTASY`）、`Assets/Fantasy/Resources/FantasySettings.asset` 和防 IL2CPP 裁剪的 `Assets/Fantasy/link.xml`，这三个文件都要提交到版本库。
+
+### 可选：实体系统
+
+想在 Unity 里用和服务器同一套实体、组件、系统的写法时，再装 `com.fantasy.next.unity.entitas`：在 Package Manager 里 **Add package by name...** 填这个名字即可，上面添加的注册表对它同样有效。它和网络无关，不需要服务器。安装后的设置和用法见 [Unity 客户端的实体系统](../04-CoreSystems/08-UnityEntity.md)。
 
 ## 升级
 

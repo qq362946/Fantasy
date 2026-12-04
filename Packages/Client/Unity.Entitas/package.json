@@ -1,0 +1,24 @@
+{
+  "name": "com.fantasy.next.unity.entitas",
+  "version": "1.0.0",
+  "displayName": "Fantasy.Next.Unity.Entitas",
+  "description": "Entity system for Unity, the same one the Fantasy Next server uses: entities, components, and Awake / Update / Destroy systems registered by a source generator. No networking in this package; a Scene is only the root that entities belong to, create as many as you need with Scene.Create().\n\nTo run the source generator on your own assemblies, add FANTASY to Scripting Define Symbols, or put a csc.rsp containing -define:FANTASY next to your assembly definition.",
+  "unity": "2022.3",
+  "unityRelease": "62f1",
+  "license": "MIT",
+  "documentationUrl": "https://github.com/qq362946/Fantasy",
+  "keywords": [
+    "fantasy",
+    "entity",
+    "component",
+    "ecs"
+  ],
+  "author": {
+    "name": "初见",
+    "email": "362946@qq.com",
+    "url": "https://github.com/qq362946/Fantasy"
+  },
+  "dependencies": {
+    "com.fantasy.next.unity": "1.0.4"
+  }
+}

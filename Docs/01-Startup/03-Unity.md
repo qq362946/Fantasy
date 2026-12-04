@@ -52,4 +52,5 @@ public sealed class GameEntry : MonoBehaviour // 换成你自己的入口脚本
 
 - [网络协议定义](../03-Networking/01-Protocol.md) / [协议导出工具](../03-Networking/02-ProtocolExport.md)：定义要收发的消息，导出客户端代码到已注册的程序集。
 - [消息处理器](../03-Networking/04-MessageHandler.md)：处理服务器推送的消息。
+- [Unity 客户端的实体系统](../04-CoreSystems/08-UnityEntity.md)：可选，用实体、组件、系统组织客户端逻辑，和网络互相独立。
 - 完整工程见 [`Demo/Unity`](../../Demo/Unity/)。

@@ -6,6 +6,8 @@ using static Fantasy.Editor.FantasyEditorGUI;
 
 // 编辑器程序集没有消息/协议，不需要生成注册代码。
 [assembly: Fantasy.SourceGenerator.DisableSourceGenerator]
+// 实体包（com.fantasy.next.unity.entitas）的面板复用这里的横幅和配色。
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Fantasy-Next.Unity.Entitas.Editor")]
 
 namespace Fantasy.Editor
 {

@@ -47,6 +47,7 @@ DOC_NAMES = {
     "04-CoreSystems/05-FTask.md": "ftask.md",
     "04-CoreSystems/06-CoroutineLock.md": "coroutine-lock.md",
     "04-CoreSystems/07-ObjectPool.md": "object-pool.md",
+    "04-CoreSystems/08-UnityEntity.md": "unity-entity.md",
     "05-Advanced/01-SceneDiscovery.md": "scene-discovery.md",
     "05-Advanced/02-Assembly.md": "assembly.md",
     "05-Advanced/03-SourceGenerator.md": "source-generator.md",

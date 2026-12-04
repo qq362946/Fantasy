@@ -620,7 +620,7 @@ namespace Fantasy.Editor
                 {
                     Kind = ItemKind.Empty, Height = EmptyHeight,
                     Text = _rows.Count == 0
-                        ? "还没有程序集引用 Fantasy.Next.Unity。\n在 asmdef 的 Assembly Definition References 里加上 Fantasy.Next.Unity，它就会出现在这里。"
+                        ? "还没有程序集引用 Fantasy-Next.Unity。\n在 asmdef 的 Assembly Definition References 里加上 Fantasy-Next.Unity，它就会出现在这里。"
                         : "没有符合条件的程序集。",
                 });
             }

@@ -44,10 +44,12 @@ namespace Fantasy.Editor
         /// <summary>
         /// 版本横幅：左边是名称和副标题，右边是版本号胶囊（点击复制）和一个状态标记。
         /// </summary>
-        public static void DrawBanner(string subtitle, string state, Color stateColor)
+        /// <param name="fullVersion">"产品名 版本号"，比如 "Fantasy.Next.Unity 1.0.0"；不传时用 <see cref="FantasyRuntime.VERSION"/>。别的包的面板传自己的。</param>
+        public static void DrawBanner(string subtitle, string state, Color stateColor, string fullVersion = null)
         {
             CreateStyles();
-            var (product, version) = SplitVersion(FantasyRuntime.VERSION);
+            fullVersion ??= FantasyRuntime.VERSION;
+            var (product, version) = SplitVersion(fullVersion);
 
             var rect = GUILayoutUtility.GetRect(0f, BannerHeight, GUILayout.ExpandWidth(true));
             rect.y += 4f;
@@ -78,8 +80,8 @@ namespace Fantasy.Editor
 
             if (Event.current.type == EventType.MouseDown && pill.Contains(Event.current.mousePosition))
             {
-                EditorGUIUtility.systemCopyBuffer = FantasyRuntime.VERSION;
-                Debug.Log($"已复制：{FantasyRuntime.VERSION}");
+                EditorGUIUtility.systemCopyBuffer = fullVersion;
+                Debug.Log($"已复制：{fullVersion}");
                 Event.current.Use();
             }
 

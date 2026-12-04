@@ -7,7 +7,7 @@ namespace Fantasy
 {
     public sealed class FantasyRuntime : MonoBehaviour
     {
-        public const string VERSION = "Fantasy.Next.Unity 1.0.0";
+        public const string VERSION = "Fantasy.Next.Unity 1.0.4";
 
         private SynchronizationContext _context;
         private TimerScheduler _timerScheduler;

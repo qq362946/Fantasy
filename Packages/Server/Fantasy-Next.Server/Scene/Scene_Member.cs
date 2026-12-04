@@ -32,6 +32,11 @@ public sealed partial class Scene
     /// 实体的PeerId
     /// </summary>
     public UInt128 PeerId { get; private set; }
+
+    /// <summary>
+    /// 和 <see cref="PeerId"/> 是同一个值，名字和 Unity 客户端实体包里的 Scene.RuntimeId 一致。
+    /// </summary>
+    public UInt128 RuntimeId => PeerId;
     
     /// <summary>
     /// Scene类型，对应SceneConfig的SceneType

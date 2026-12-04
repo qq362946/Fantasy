@@ -105,8 +105,8 @@
               "id": 1001,          // > 0，在整个配置里唯一，控制在 65535 以内。会编进实体 Id，上线后不要改
               "world": 1,          // 所属 World 的 id。只有一个 World 时可以省略，有多个时必须写
               "type": "Gate",      // 任意非空字符串，区分大小写。消息处理器、[Collectible] 都按它匹配
-              "startupOrder" : 1,	 // 启动顺序，数字小的先启动；不写默认是 0，相同时按书写的先后。
               "innerPort": 11001,  // 必填，1 ~ 65535，服务器之间通信用
+              "startupOrder" : 1,	 // 启动顺序，数字小的先启动；不写默认是 0，相同时按书写的先后。
               // 可选，只有对客户端开放的 Scene 才写，protocol 和 port 要一起写。
               // protocol 可选 TCP / KCP / WebSocket / HTTP，区分大小写。一个 Scene 只能有一个 outer。
               "outer": { "protocol": "KCP", "port": 20001 }

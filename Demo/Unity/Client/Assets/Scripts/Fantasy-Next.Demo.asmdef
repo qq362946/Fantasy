@@ -2,7 +2,8 @@
     "name": "Fantasy-Next.Demo",
     "rootNamespace": "",
     "references": [
-        "Fantasy-Next.Unity"
+        "Fantasy-Next.Unity",
+        "Fantasy-Next.Unity.Entitas"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -8,6 +8,14 @@
         "com.unity.nuget.newtonsoft-json": "3.2.1"
       }
     },
+    "com.fantasy.next.unity.entitas": {
+      "version": "file:../../../../Packages/Client/Unity.Entitas",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {
+        "com.fantasy.next.unity": "*"
+      }
+    },
     "com.unity.collab-proxy": {
       "version": "2.12.4",
       "depth": 0,
