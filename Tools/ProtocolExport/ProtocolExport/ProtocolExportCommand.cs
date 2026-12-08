@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Fantasy.Network.Message;
 using Fantasy.ProtocolExport.Models;
 using Spectre.Console;
@@ -15,6 +16,9 @@ public sealed class ProtocolExportCommand : RootCommand
         AllowTrailingCommas = true,
         ReadCommentHandling = JsonCommentHandling.Skip
     };
+
+    private static readonly Regex MemoryPackFieldAttribute = new(
+        @"(?:\[|,)\s*(?:global::)?(?:MemoryPack\.)?MemoryPack(AllowSerialize|Ignore)(?:Attribute)?\b");
 
     // 版本号来自 Tools/Directory.Build.props，和 ProtocolEditor 共用；--version 输出的也是它。
     private static readonly string Version =
@@ -89,10 +93,12 @@ public sealed class ProtocolExportCommand : RootCommand
         var (outerProtocolFile, outerOpCodeCache) = await outerParseTask;
         var innerProtocolFile = default(ProtocolFile);
         var innerOpCodeCache = default(OpCodeCacheRuntime);
+        string[] embeddedOuterMessages = [];
         if (innerParseTask != null)
         {
             (innerProtocolFile, innerOpCodeCache) = await innerParseTask;
             ValidateScopeConflicts(outerProtocolFile, innerProtocolFile);
+            embeddedOuterMessages = FindEmbeddedOuterMessages(outerProtocolFile, innerProtocolFile);
         }
 
         await outerOpCodeCache.SaveOpCodeCache();
@@ -140,7 +146,7 @@ public sealed class ProtocolExportCommand : RootCommand
                 {
                     if (target.Destination == Destination.Server)
                     {
-                        await GenerateProtocolFiles(target, protocolFile, ProtocolScope.Inner);
+                        await GenerateProtocolFiles(target, protocolFile, ProtocolScope.Inner, embeddedOuterMessages);
                     }
                 }
 
@@ -184,13 +190,15 @@ public sealed class ProtocolExportCommand : RootCommand
         AnsiConsole.WriteLine();
     }
 
-    private static async Task GenerateProtocolFiles(CodeGenerationTarget target, ProtocolFile protocolFile, ProtocolScope protocolScope)
+    private static async Task GenerateProtocolFiles(CodeGenerationTarget target, ProtocolFile protocolFile,
+        ProtocolScope protocolScope, string[]? embeddedOuterMessages = null)
     {
         var scopeName = protocolScope.ToString();
         var model = new
         {
             ProtocolFile = protocolFile,
             ProtocolScope = scopeName,
+            EmbeddedOuterMessages = embeddedOuterMessages ?? [],
             IsClient = target.Destination == Destination.Client,
             IsProtoBuf = protocolFile.SerializationLibrary == SerializationLibrary.ProtoBuf
         };
@@ -368,6 +376,39 @@ public sealed class ProtocolExportCommand : RootCommand
     private static IEnumerable<(string Name, string Location)> DefinedTypes(ProtocolFile protocolFile) =>
         protocolFile.Messages.Values.Select(message => (message.Name, $"{message.SourceFile}({message.SourceLineNumber})"))
             .Concat(protocolFile.Enums.Select(@enum => (@enum.Name, $"{@enum.SourceFilePath}({@enum.SourceLineNumber})")));
+
+    private static string[] FindEmbeddedOuterMessages(ProtocolFile outer, ProtocolFile inner)
+    {
+        var embeddedMessages = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var message in inner.Messages.Values)
+        {
+            var hasAllowSerialize = false;
+            var isIgnored = false;
+            foreach (var field in message.Fields)
+            {
+                if (field.CustomTextLine is { } customText)
+                {
+                    // '#' 属性行由解析器保留为独立条目，作用于后面的字段。
+                    foreach (Match attribute in MemoryPackFieldAttribute.Matches(customText))
+                    {
+                        hasAllowSerialize |= attribute.Groups[1].Value == "AllowSerialize";
+                        isIgnored |= attribute.Groups[1].Value == "Ignore";
+                    }
+                    continue;
+                }
+
+                var type = (field.IsMap ? field.MapValueType : field.Type).TrimEnd('?');
+                if (!isIgnored && outer.Messages.ContainsKey(type))
+                {
+                    embeddedMessages.Add(type);
+                    field.NeedsMemoryPackAllowSerialize = !hasAllowSerialize;
+                }
+                hasAllowSerialize = false;
+                isIgnored = false;
+            }
+        }
+        return embeddedMessages.ToArray();
+    }
 
     private static InvalidOperationException ValidationFailed(IReadOnlyCollection<string> errors) =>
         new($"协议校验失败（{errors.Count} 项）：{Environment.NewLine}" +
