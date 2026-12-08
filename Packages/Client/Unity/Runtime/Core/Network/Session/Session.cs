@@ -68,6 +68,18 @@ namespace Fantasy
 
         #region Heartbeat
 
+        private const int PingSampleCount = 4;
+        private readonly int[] _pingSamples = new int[PingSampleCount];
+        private int _pingSampleIndex;
+        private int _pingSampleSize;
+        private int _pingSampleTotal;
+        private uint _pingId;
+        private long _pingSentAt;
+        private bool _pingPending;
+
+        /// <summary>Estimated one-way latency in milliseconds, averaged over the last four heartbeats.</summary>
+        public int PingMilliseconds { get; private set; }
+
         private static byte[] CreatePingPacket()
         {
             var packet = new byte[Packet.PacketHeadLength];
@@ -112,7 +124,27 @@ namespace Fantasy
             // 流发送完会被网络层归还到池里，不能缓存流本身，所以缓存的是包的内容。
             var packStream = NetworkBufferPool.Rent(NetworkStreamSource.Pack);
             packStream.Write(PingPacket, 0, PingPacket.Length);
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(
+                packStream.GetBuffer().AsSpan(Packet.RpcIdLocation), ++_pingId);
+            _pingSentAt = Helper.TimeHelper.TickCount64;
+            _pingPending = true;
             _network.Send(packStream);
+        }
+
+        internal void OnPingResponse(uint pingId)
+        {
+            if (!_pingPending || pingId != _pingId)
+            {
+                return;
+            }
+
+            _pingPending = false;
+            var sample = (int)((Helper.TimeHelper.TickCount64 - _pingSentAt) / 2);
+            _pingSampleTotal += sample - _pingSamples[_pingSampleIndex];
+            _pingSamples[_pingSampleIndex] = sample;
+            _pingSampleIndex = (_pingSampleIndex + 1) % PingSampleCount;
+            _pingSampleSize = Math.Min(_pingSampleSize + 1, PingSampleCount);
+            PingMilliseconds = _pingSampleTotal / _pingSampleSize;
         }
 
         #endregion
