@@ -14,6 +14,47 @@ using System.Runtime.ExceptionServices;
 
 namespace Fantasy.Tasks
 {
+    // 完成与注册 continuation 可能分别发生在连接上下文和调用方上下文。
+    // 已完成标记与 continuation 共用一个原子槽，先发生的一方不会漏掉另一方。
+    internal struct FTaskContinuation
+    {
+        private static readonly Action Completed = static () => { };
+        private Action _callback;
+        private int _completing;
+
+        internal bool IsCompleted => ReferenceEquals(Volatile.Read(ref _callback), Completed);
+
+        internal void Register(Action action)
+        {
+            ArgumentNullException.ThrowIfNull(action);
+            var previous = Interlocked.CompareExchange(ref _callback, action, null);
+            if (ReferenceEquals(previous, Completed))
+            {
+                action();
+            }
+            else if (previous != null)
+            {
+                throw new InvalidOperationException("FTask only supports one pending continuation.");
+            }
+        }
+
+        internal void BeginCompletion()
+        {
+            if (Interlocked.Exchange(ref _completing, 1) != 0)
+            {
+                throw new InvalidOperationException("The task has been completed");
+            }
+        }
+
+        internal void PublishResult() => Interlocked.Exchange(ref _callback, Completed)?.Invoke();
+
+        internal void Reset()
+        {
+            _callback = null;
+            _completing = 0;
+        }
+    }
+
     public enum STaskStatus : byte
     {
         Pending = 0, // The operation has not yet completed.
@@ -24,14 +65,14 @@ namespace Fantasy.Tasks
     [AsyncMethodBuilder(typeof(AsyncFTaskMethodBuilder))]
     public sealed partial class FTask : ICriticalNotifyCompletion, IObjectPool
     {
-        private Action _callBack;
+        private FTaskContinuation _continuation;
         private ExceptionDispatchInfo _exception;
         private STaskStatus _status = STaskStatus.Pending;
         public bool IsCompleted
         {
             [DebuggerHidden]
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => _status != STaskStatus.Pending;
+            get => _continuation.IsCompleted;
         }
 
         [DebuggerHidden]
@@ -56,6 +97,9 @@ namespace Fantasy.Tasks
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void GetResult()
         {
+            if (!IsCompleted)
+                throw new NotSupportedException("Direct call to getResult is not allowed");
+
             switch (_status)
             {
                 case STaskStatus.Succeeded:
@@ -65,15 +109,8 @@ namespace Fantasy.Tasks
                 }
                 case STaskStatus.Faulted:
                 {
-                    Return();
-
-                    if (_exception == null)
-                    {
-                        return;
-                    }
-                    
                     var exception = _exception;
-                    _exception = null;
+                    Return();
                     exception.Throw();
                     return;
                 }
@@ -88,21 +125,10 @@ namespace Fantasy.Tasks
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetResult()
         {
-            if (_status != STaskStatus.Pending)
-            {
-                throw new InvalidOperationException("The task has been completed");
-            }
-            
+            _continuation.BeginCompletion();
             _status = STaskStatus.Succeeded;
 
-            if (_callBack == null)
-            {
-                return;
-            }
-            
-            var callBack = _callBack;
-            _callBack = null;
-            callBack.Invoke();
+            _continuation.PublishResult();
         }
         
         [DebuggerHidden]
@@ -114,37 +140,17 @@ namespace Fantasy.Tasks
         
         [DebuggerHidden]
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void UnsafeOnCompleted(Action action)
-        {
-            if (_status != STaskStatus.Pending)
-            {
-                action?.Invoke();
-                return;
-            }
-
-            _callBack = action;
-        }
+        public void UnsafeOnCompleted(Action action) => _continuation.Register(action);
        
         [DebuggerHidden]
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetException(System.Exception exception)
         {
-            if (_status != STaskStatus.Pending)
-            {
-                throw new InvalidOperationException("The task has been completed");
-            }
-
+            _continuation.BeginCompletion();
             _status = STaskStatus.Faulted;
             _exception = ExceptionDispatchInfo.Capture(exception);
             
-            if (_callBack == null)
-            {
-                return;
-            }
-            
-            var callBack = _callBack;
-            _callBack = null;
-            callBack.Invoke();
+            _continuation.PublishResult();
         }
     }
 
@@ -152,14 +158,14 @@ namespace Fantasy.Tasks
     public sealed partial class FTask<T> : ICriticalNotifyCompletion
     {
         private T _value;
-        private Action _callBack;
+        private FTaskContinuation _continuation;
         private ExceptionDispatchInfo _exception;
         private STaskStatus _status = STaskStatus.Pending;
         public bool IsCompleted
         {
             [DebuggerHidden]
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => _status != STaskStatus.Pending;
+            get => _continuation.IsCompleted;
         }
         
         [DebuggerHidden]
@@ -184,6 +190,9 @@ namespace Fantasy.Tasks
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T GetResult()
         {
+            if (!IsCompleted)
+                throw new NotSupportedException("Direct call to getResult is not allowed");
+
             switch (_status)
             {
                 case STaskStatus.Succeeded:
@@ -194,15 +203,8 @@ namespace Fantasy.Tasks
                 }
                 case STaskStatus.Faulted:
                 {
-                    Return();
-                    
-                    if (_exception == null)
-                    {
-                        return default;
-                    }
-                    
                     var exception = _exception;
-                    _exception = null;
+                    Return();
                     exception.Throw();
                     return default;
                 }
@@ -217,22 +219,11 @@ namespace Fantasy.Tasks
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetResult(T value)
         {
-            if (_status != STaskStatus.Pending)
-            {
-                throw new InvalidOperationException("The task has been completed");
-            }
-            
+            _continuation.BeginCompletion();
             _value = value;
             _status = STaskStatus.Succeeded;
 
-            if (_callBack == null)
-            {
-                return;
-            }
-            
-            var callBack = _callBack;
-            _callBack = null;
-            callBack.Invoke();
+            _continuation.PublishResult();
         }
         
         [DebuggerHidden]
@@ -244,37 +235,17 @@ namespace Fantasy.Tasks
         
         [DebuggerHidden]
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void UnsafeOnCompleted(Action action)
-        {
-            if (_status != STaskStatus.Pending)
-            {
-                action?.Invoke();
-                return;
-            }
-
-            _callBack = action;
-        }
+        public void UnsafeOnCompleted(Action action) => _continuation.Register(action);
         
         [DebuggerHidden]
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetException(System.Exception exception)
         {
-            if (_status != STaskStatus.Pending)
-            {
-                throw new InvalidOperationException("The task has been completed");
-            }
-
+            _continuation.BeginCompletion();
             _status = STaskStatus.Faulted;
             _exception = ExceptionDispatchInfo.Capture(exception);
             
-            if (_callBack == null)
-            {
-                return;
-            }
-
-            var callBack = _callBack;
-            _callBack = null;
-            callBack.Invoke();
+            _continuation.PublishResult();
         }
     }
 }
