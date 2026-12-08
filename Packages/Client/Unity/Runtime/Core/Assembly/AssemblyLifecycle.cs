@@ -99,6 +99,11 @@ namespace Fantasy.Assembly
 
             await Task.WhenAll(loadTasks);
         }
+
+        internal static void Remove(IAssemblyLifecycle assemblyLifecycle)
+        {
+            AssemblyLifecycles.TryRemove(assemblyLifecycle);
+        }
     
         /// <summary>
         /// 释放所有程序集生命周期回调
