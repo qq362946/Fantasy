@@ -121,6 +121,8 @@ public static class AssemblyLifecycle
         await Task.WhenAll(loadTasks);
     }
     
+    internal static void Remove(IAssemblyLifecycle lifecycle) => AssemblyLifecycles.TryRemove(lifecycle);
+
     /// <summary>
     /// 释放所有程序集生命周期回调
     /// 清空所有已注册的生命周期回调集合

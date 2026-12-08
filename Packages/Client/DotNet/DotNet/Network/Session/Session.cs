@@ -77,7 +77,7 @@ public sealed partial class Session : IDisposable
     }
 
     /// <summary>
-    /// Session 线程上的计时器，只能在 Session 线程上使用。
+    /// Session 上下文中的计时器，只能在 Session 上下文中使用。
     /// </summary>
     internal readonly SessionTimerScheduler TimerScheduler = new();
 
@@ -93,7 +93,7 @@ public sealed partial class Session : IDisposable
         return packet;
     }
 
-    // 握手还没有结果时不为 null。Session 线程（收到响应、超时）和 Client 线程（断开）都会结束它，谁先取走谁生效。
+    // 握手还没有结果时不为 null。Session 上下文（收到响应、超时）和 Client 线程（断开）都会结束它，谁先取走谁生效。
     private TaskCompletionSource<uint> _handshake;
 
     /// <summary>
@@ -104,7 +104,7 @@ public sealed partial class Session : IDisposable
         var completion = new TaskCompletionSource<uint>(TaskCreationOptions.RunContinuationsAsynchronously);
         Volatile.Write(ref _handshake, completion);
 
-        // 计时器和发送都只能在 Session 线程上操作。
+        // 计时器和发送都只能在 Session 上下文中操作。
         Context.Post(() =>
         {
             if (IsDisposed || _network == null)
@@ -151,7 +151,7 @@ public sealed partial class Session : IDisposable
         }
 
         _heartbeatTimeout = timeout;
-        // 计时器只能在 Session 线程上操作，投递过去再创建；之后心跳直接在 Session 线程上触发。
+        // 计时器只能在 Session 上下文中操作，投递过去再创建；之后心跳直接在 Session 上下文中触发。
         Context.Post(() =>
         {
             _lastReceiveTime = Environment.TickCount64;

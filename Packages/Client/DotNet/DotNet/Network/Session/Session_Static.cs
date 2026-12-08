@@ -2,7 +2,6 @@ using Fantasy.Exceptions;
 using Fantasy.Network;
 using Fantasy.Network.KCP;
 using Fantasy.Network.Message;
-using Fantasy.Serialize;
 
 // ReSharper disable AsyncVoidLambda
 
@@ -42,35 +41,50 @@ public sealed partial class Session
             return;
         }
 
-        context.Post(() =>
+        context.Post(async () =>
         {
-            if (IsDisposed)
-            {
-                return;
-            }
-            
-            var id = Id;
-            ThreadScheduler.Remove(this);
-            DisposeCore();
-            Sessions.Remove(id);
+            try { await DisposeOnClientAsync(); }
+            catch (Exception error) { Log.Error(error); }
         });
     }
-    
-    private void DisposeCore()
-    {
-        if (_network != null)
-        {
-            _network.Dispose();
-            _network = null;
-        }
 
-        ThreadScheduler.Remove(this);
-        Id = 0;
-        // 还在握手就断开了：不认识握手协议的旧服务器会直接关闭连接。
-        FailHandshake(new ObjectDisposedException(nameof(Session), "握手完成前连接已断开，服务器可能不支持协议版本握手。"));
-        RaiseDisconnected();
+    private Task _contextLoop;
+    private Task _disposeTask;
+
+    // 只从 Client 上下文调用；关闭单个连接和关闭整个客户端共用同一清理任务。
+    private Task DisposeOnClientAsync()
+    {
+        return IsDisposed ? Task.CompletedTask : _disposeTask ??= DisposeCoreAsync();
     }
-    
+
+    private async Task DisposeCoreAsync()
+    {
+        var id = Id;
+        try
+        {
+            Context?.Close();
+            if (_contextLoop != null)
+            {
+                await _contextLoop;
+            }
+        }
+        finally
+        {
+            try
+            {
+                _network?.Dispose();
+            }
+            finally
+            {
+                _network = null;
+                Id = 0;
+                Sessions.Remove(id);
+                FailHandshake(new ObjectDisposedException(nameof(Session), "握手完成前连接已断开。"));
+                RaiseDisconnected();
+            }
+        }
+    }
+
     /// <summary>
     /// 创建独立的 Session 并建立连接。
     /// </summary>
@@ -95,13 +109,17 @@ public sealed partial class Session
                 ObjectDisposedException.ThrowIf(Client.IsClosing, typeof(Client));
                 
                 Sessions.Add(session.Id, session);
-                ThreadScheduler.Add(session);
+                session.Context = new SynchronizationContext
+                {
+                    OnDrained = session.FailPendingCalls,
+                    OnTick = session.TimerScheduler.Update,
+                };
+                session._contextLoop = session.Context.RunOnThreadPoolAsync();
 
-                // 初始化 protobuf 序列化器
-                session.ProtoBufSerialize = await new ProtoBufSerialize().Initialize(session);
-                // 初始化 网络消息分发器
-                session.MessageDispatcher = await new MessageDispatcher().Initialize(session);
-                // 初始化消息调度器
+                await Client.InitializeProtocolTablesAsync();
+                ObjectDisposedException.ThrowIf(Client.IsClosing || session.Context.IsClosed || session.IsDisposed, typeof(Client));
+                session.ProtoBufSerialize = Client.ProtoBufSerialize;
+                session.MessageDispatcher = Client.MessageDispatcher;
                 session.MessageScheduler = new ClientMessageScheduler(session);
                 
                 switch (networkProtocolType)
@@ -128,7 +146,7 @@ public sealed partial class Session
                 }
                 
                 await session._network.Connect(remoteAddress, connectTimeout);
-                ObjectDisposedException.ThrowIf(context.IsClosed || Client.IsClosing || session.IsDisposed, typeof(Client));
+                ObjectDisposedException.ThrowIf(context.IsClosed || Client.IsClosing || session.Context.IsClosed || session.IsDisposed, typeof(Client));
 
                 // 核对协议版本：一致之后才开始心跳，并把 Session 交给调用方。
                 var serverVersion = await session.Handshake(connectTimeout);
@@ -137,7 +155,7 @@ public sealed partial class Session
                     throw new ProtocolVersionMismatchException(Packet.ProtocolVersion, serverVersion);
                 }
 
-                ObjectDisposedException.ThrowIf(context.IsClosed || Client.IsClosing || session.IsDisposed, typeof(Client));
+                ObjectDisposedException.ThrowIf(context.IsClosed || Client.IsClosing || session.Context.IsClosed || session.IsDisposed, typeof(Client));
                 session.StartHeartbeat(heartbeatInterval, heartbeatTimeout);
                 taskCompletionSource.SetResult(session);
             }
@@ -145,8 +163,7 @@ public sealed partial class Session
             {
                 try
                 {
-                    Sessions.Remove(session.Id);
-                    session._network?.Dispose();
+                    await session.DisposeOnClientAsync();
                     taskCompletionSource.TrySetException(e);
                 }
                 catch (Exception cleanupException)
@@ -170,17 +187,11 @@ public sealed partial class Session
         ObjectDisposedException.ThrowIf(context == null || context.IsClosed, typeof(Client));
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         
-        context.Post(() =>
+        context.Post(async () =>
         {
             try
             {
-                foreach (var (id, session) in Sessions.ToArray())
-                {
-                    // 等 Session 线程退出后，在 Client 线程完成资源清理。
-                    ThreadScheduler.Remove(session);
-                    session.DisposeCore();
-                    Sessions.Remove(id);
-                }
+                await Task.WhenAll(Sessions.Values.ToArray().Select(session => session.DisposeOnClientAsync()));
                 completion.TrySetResult();
             }
             catch (Exception e)

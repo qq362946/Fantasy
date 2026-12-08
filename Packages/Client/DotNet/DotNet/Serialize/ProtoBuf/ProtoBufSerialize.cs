@@ -3,22 +3,25 @@ using Fantasy.Assembly;
 using Fantasy.DataStructure.Dictionary;
 using Fantasy.Network;
 using Fantasy.Stream;
-using Fantasy.Tasks;
 using LightProto;
 
 namespace Fantasy.Serialize;
 
 public sealed class ProtoBufSerialize : IAssemblyLifecycle
 {
-    private Session _session;
-    
-    private readonly NetworkPackStream _cachedStream = new NetworkPackStream(NetworkStreamSource.Serializer);
+    private SynchronizationContext _context;
 
-    private RuntimeTypeHandleFrozenDictionary<Func<System.IO.Stream, IMessage>> _deserializes;
-    private RuntimeTypeHandleFrozenDictionary<Action<IBufferWriter<byte>, IMessage>> _serializes;
-    
+    private sealed record CodecTables(
+        RuntimeTypeHandleFrozenDictionary<Func<System.IO.Stream, IMessage>> Reads,
+        RuntimeTypeHandleFrozenDictionary<Action<IBufferWriter<byte>, IMessage>> Writes);
+
+    private volatile CodecTables _tables;
     private readonly TypeHandleMergerFrozenDictionary<Func<System.IO.Stream, IMessage>> _deserializeMerger = new();
     private readonly TypeHandleMergerFrozenDictionary<Action<IBufferWriter<byte>, IMessage>> _serializeMerger = new();
+
+    public ProtoBufSerialize() => Publish();
+
+    private void Publish() => _tables = new(_deserializeMerger.GetFrozenDictionary(), _serializeMerger.GetFrozenDictionary());
 
     #region AssemblyManifest
 
@@ -26,18 +29,17 @@ public sealed class ProtoBufSerialize : IAssemblyLifecycle
     /// 初始化 ProtoBuf 序列化器并注册到程序集生命周期管理。
     /// </summary>
     /// <returns>初始化后的 ProtoBufPack 实例</returns>
-    internal async FTask<ProtoBufSerialize> Initialize(Session session)
+    internal Task Initialize(SynchronizationContext context)
     {
-        _session = session;
-        await AssemblyLifecycle.Add(this);
-        return this;
+        _context = context;
+        return AssemblyLifecycle.Add(this);
     }
     
     public Task OnLoad(AssemblyManifest assemblyManifest)
     {
         var assemblyManifestId = assemblyManifest.AssemblyManifestId;
         
-        return AssemblyLifecycle.RunOnContext(_session.Context, () =>
+        return AssemblyLifecycle.RunOnContext(_context, () =>
         {
             var sourceGenerator = assemblyManifest.GetSourceGenerator<IProtoBufSerializeRegistrar>("ProtoBuf");
             
@@ -56,8 +58,7 @@ public sealed class ProtoBufSerialize : IAssemblyLifecycle
                 _serializeMerger.Remove(assemblyManifestId);
             }
 
-            _deserializes = _deserializeMerger.GetFrozenDictionary();
-            _serializes = _serializeMerger.GetFrozenDictionary();
+            Publish();
         });
     }
 
@@ -65,17 +66,11 @@ public sealed class ProtoBufSerialize : IAssemblyLifecycle
     {
         var assemblyManifestId = assemblyManifest.AssemblyManifestId;
         
-        return AssemblyLifecycle.RunOnContext(_session.Context, () =>
+        return AssemblyLifecycle.RunOnContext(_context, () =>
         {
-            if (_deserializeMerger.Remove(assemblyManifestId))
-            {
-                _deserializes = _deserializeMerger.GetFrozenDictionary();
-            }
-
-            if (_serializeMerger.Remove(assemblyManifestId))
-            {
-                _serializes = _serializeMerger.GetFrozenDictionary();
-            }
+            _deserializeMerger.Remove(assemblyManifestId);
+            _serializeMerger.Remove(assemblyManifestId);
+            Publish();
         });
     }
 
@@ -119,12 +114,12 @@ public sealed class ProtoBufSerialize : IAssemblyLifecycle
     public object Deserialize(Type type, byte[] bytes)
     {
         // publiclyVisible: true 让 DeserializeFromStream 能直接在这个数组上解析。
-        return _deserializes[type.TypeHandle](new MemoryStream(bytes, 0, bytes.Length, writable: false, publiclyVisible: true));
+        return _tables.Reads[type.TypeHandle](new MemoryStream(bytes, 0, bytes.Length, writable: false, publiclyVisible: true));
     }
     
     public IMessage Deserialize(Type type, NetworkPackStream packStream)
     {
-        return _deserializes[type.TypeHandle](packStream);
+        return _tables.Reads[type.TypeHandle](packStream);
     }
     
     public T Deserialize<T>(byte[] bytes, int index, int count) where T : IProtoParser<T>
@@ -135,7 +130,7 @@ public sealed class ProtoBufSerialize : IAssemblyLifecycle
     public object Deserialize(Type type, byte[] bytes, int index, int count)
     {
         using var stream = new MemoryStream(bytes, index, count, writable: false, publiclyVisible: true);
-        return _deserializes[type.TypeHandle](stream);
+        return _tables.Reads[type.TypeHandle](stream);
     }
 
     #endregion
@@ -144,10 +139,16 @@ public sealed class ProtoBufSerialize : IAssemblyLifecycle
 
     public byte[] Serialize(Type type, IMessage obj)
     {
-        _cachedStream.SetLength(0);
-        _cachedStream.Position = 0;
-        _serializes[type.TypeHandle](_cachedStream, obj);
-        return _cachedStream.ToArray();
+        var stream = NetworkBufferPool.Rent(NetworkStreamSource.Serializer);
+        try
+        {
+            _tables.Writes[type.TypeHandle](stream, obj);
+            return stream.ToArray();
+        }
+        finally
+        {
+            stream.Return();
+        }
     }
     
     public byte[] Serialize<T>(T @object) where T : IProtoParser<T>
@@ -162,7 +163,7 @@ public sealed class ProtoBufSerialize : IAssemblyLifecycle
     
     public void Serialize(Type type, IMessage @object, IBufferWriter<byte> buffer)
     {
-        _serializes[type.TypeHandle](buffer, @object);
+        _tables.Writes[type.TypeHandle](buffer, @object);
     }
 
     #endregion
@@ -176,12 +177,18 @@ public sealed class ProtoBufSerialize : IAssemblyLifecycle
     
     public object Clone(Type type, IMessage @object)
     {
-        _cachedStream.SetLength(0);
-        _cachedStream.Position = 0;
-        
-        _serializes[type.TypeHandle](_cachedStream, @object);
-        _cachedStream.Position = 0;
-        return _deserializes[type.TypeHandle](_cachedStream);
+        var tables = _tables;
+        var stream = NetworkBufferPool.Rent(NetworkStreamSource.Serializer);
+        try
+        {
+            tables.Writes[type.TypeHandle](stream, @object);
+            stream.Position = 0;
+            return tables.Reads[type.TypeHandle](stream);
+        }
+        finally
+        {
+            stream.Return();
+        }
     }
 
     #endregion

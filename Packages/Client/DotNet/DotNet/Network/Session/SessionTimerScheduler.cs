@@ -1,8 +1,8 @@
 namespace Fantasy;
 
 /// <summary>
-/// Session 线程上的简版计时器：所有方法和回调都只能在 Session 线程上执行。
-/// 由 Session 线程的循环驱动，循环最多睡到下一个计时器到期。
+/// Session 的串行计时器。所有方法和回调都在所属 Session 的上下文中执行。
+/// 由 Session 的上下文循环驱动，到期或收到新消息时唤醒。
 /// </summary>
 internal sealed class SessionTimerScheduler
 {
