@@ -39,7 +39,8 @@ namespace Fantasy.Tasks
                 return;
             }
 
-            _callBack = null;
+            _exception = null;
+            _continuation.Reset();
             _status = STaskStatus.Pending;
             ObjectPool<FTask>.Return(this);
         }
@@ -92,7 +93,8 @@ namespace Fantasy.Tasks
             }
 
             _value = default!;
-            _callBack = null;
+            _exception = null;
+            _continuation.Reset();
             _status = STaskStatus.Pending;
             
             ObjectPool<FTask<T>>.Return(this);
