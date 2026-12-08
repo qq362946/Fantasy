@@ -9,7 +9,7 @@
         编译好的 Fantasy-Next.Unity.SourceGenerator.dll 会自动拷到 ../RoslynAnalyzers/，
         旁边的 .meta 已经打好了 RoslynAnalyzer 标签，Unity 会把它当生成器加载。
 
-        Unity 2022.3 的编译器只能加载用 Roslyn 4.3 及以下版本编译的生成器，所以 Microsoft.CodeAnalysis.CSharp 固定在 4.3.0。
+        默认使用 Unity 2021.3 的 Roslyn 3.8。用 -p:FantasyUnityLegacyRoslyn=false 可构建 Roslyn 4.3 的增量版本。
         源码最初复制自 Packages/Client/DotNet/DotNet.SourceGenerator，之后两边各自维护。
     -->
 
@@ -27,7 +27,17 @@
         <AssemblyName>Fantasy-Next.Unity.SourceGenerator</AssemblyName>
     </PropertyGroup>
 
-    <ItemGroup>
+    <PropertyGroup>
+        <FantasyUnityLegacyRoslyn Condition="'$(FantasyUnityLegacyRoslyn)' == ''">true</FantasyUnityLegacyRoslyn>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(FantasyUnityLegacyRoslyn)' == 'true'">
+        <DefineConstants>$(DefineConstants);FANTASY_ROSLYN38</DefineConstants>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(FantasyUnityLegacyRoslyn)' == 'true'">
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="3.8.0" PrivateAssets="all" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(FantasyUnityLegacyRoslyn)' != 'true'">
+        <Compile Remove="Compatibility/**/*.cs" />
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.3.0" PrivateAssets="all" />
     </ItemGroup>
 

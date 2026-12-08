@@ -11,7 +11,11 @@ internal partial class LightProtoGenerator : IIncrementalGenerator
     const string NewLine = "\r\n";
     public const string ProtoContractAttributeFullName = "LightProto.ProtoContractAttribute";
 
+#if FANTASY_ROSLYN38
+    public override void Initialize(IncrementalGeneratorInitializationContext context)
+#else
     public void Initialize(IncrementalGeneratorInitializationContext context)
+#endif
     {
         var symbols = context.SyntaxProvider.ForAttributeWithMetadataName(
             ProtoContractAttributeFullName,
@@ -92,11 +96,17 @@ internal partial class LightProtoGenerator : IIncrementalGenerator
             ? ""
             : $"namespace {targetType.ContainingNamespace.ToDisplayString()}";
 
+#if FANTASY_ROSLYN38
+        var isRecord = targetType.DeclaringSyntaxReferences.Any(reference =>
+            reference.GetSyntax(spc.CancellationToken) is RecordDeclarationSyntax);
+#else
+        var isRecord = targetType.IsRecord;
+#endif
         var typeDeclarationString = targetType.IsValueType
-            ? targetType.IsRecord
+            ? isRecord
                 ? "partial record struct"
                 : "partial struct"
-            : targetType.IsRecord
+            : isRecord
                 ? "partial record"
                 : targetType.TypeKind == TypeKind.Interface
                     ? "public sealed partial class"

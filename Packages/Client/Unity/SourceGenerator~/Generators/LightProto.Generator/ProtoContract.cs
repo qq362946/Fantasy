@@ -288,7 +288,11 @@ class ProtoContract
             NullableAnnotation nullableAnnotation;
             ITypeSymbol memberType;
             bool isReadOnly;
+#if FANTASY_ROSLYN38
+            const bool isRequired = false;
+#else
             bool isRequired;
+#endif
             bool isInitOnly;
             MemberDeclarationSyntax? memberDeclarationSyntax;
             if (member is IPropertySymbol property)
@@ -304,7 +308,9 @@ class ProtoContract
                 nullableAnnotation = property.NullableAnnotation;
                 memberType = property.Type;
                 isReadOnly = property.IsReadOnly;
+#if !FANTASY_ROSLYN38
                 isRequired = property.IsRequired;
+#endif
                 isInitOnly = property.SetMethod?.IsInitOnly == true;
             }
             else if (member is IFieldSymbol field)
@@ -328,7 +334,9 @@ class ProtoContract
                 nullableAnnotation = field.NullableAnnotation;
                 memberType = field.Type;
                 isReadOnly = field.IsReadOnly;
+#if !FANTASY_ROSLYN38
                 isRequired = field.IsRequired;
+#endif
                 isInitOnly = false;
             }
             else

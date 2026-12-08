@@ -35,9 +35,14 @@ internal static class IncrementalExtensions
     /// </summary>
     public static IncrementalValueProvider<ImmutableArray<T>> CollectByValue<T>(this IncrementalValuesProvider<T> source)
     {
+#if FANTASY_ROSLYN38
+        return source.Collect();
+#else
         return source.Collect().WithComparer(ArrayComparer<T>.Instance);
+#endif
     }
 
+#if !FANTASY_ROSLYN38
     private sealed class ArrayComparer<T> : IEqualityComparer<ImmutableArray<T>>
     {
         public static readonly ArrayComparer<T> Instance = new();
@@ -46,4 +51,5 @@ internal static class IncrementalExtensions
 
         public int GetHashCode(ImmutableArray<T> array) => array.Length;
     }
+#endif
 }
