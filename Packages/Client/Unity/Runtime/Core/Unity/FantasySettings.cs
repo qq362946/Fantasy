@@ -46,16 +46,22 @@ namespace Fantasy
                 return Task.CompletedTask;
             }
 
+            var loadedAssemblies = AppDomain.CurrentDomain.GetAssemblies();
             var tasks = new List<Task>();
 
             foreach (var entry in settings.assemblies)
             {
-                var type = Type.GetType($"{entry.initializerType}, {entry.assemblyName}");
+                // Hot-update assemblies loaded from bytes already have an Assembly instance.
+                var assembly = Array.Find(loadedAssemblies, candidate => candidate.GetName().Name == entry.assemblyName);
+                var type = assembly != null
+                    ? assembly.GetType(entry.initializerType)
+                    : Type.GetType($"{entry.initializerType}, {entry.assemblyName}");
 
                 if (type == null || !typeof(IAssemblyInitializer).IsAssignableFrom(type))
                 {
                     // 程序集改名、删除，或者 IL2CPP 打包时被裁掉了（窗口会自动生成 link.xml 防止这种情况）。
-                    Debug.LogError($"Fantasy：找不到程序集 {entry.assemblyName} 的初始化类 {entry.initializerType}，请在菜单 Fantasy → 程序集注册 里检查。");
+                    tasks.Add(Task.FromException(new InvalidOperationException(
+                        $"Fantasy：找不到程序集 {entry.assemblyName} 的初始化类 {entry.initializerType}，请在菜单 Fantasy → 程序集注册 里检查。")));
                     continue;
                 }
 
