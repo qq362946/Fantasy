@@ -1,7 +1,7 @@
 <Project>
     <!-- Tools 下所有工具（ProtocolEditor、ProtocolExport）共用的版本号，发布时只改这里。 -->
     <PropertyGroup>
-        <Version>1.0.2</Version>
+        <Version>1.0.3</Version>
         <!-- 不要在版本号后面附加提交号 -->
         <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     </PropertyGroup>
