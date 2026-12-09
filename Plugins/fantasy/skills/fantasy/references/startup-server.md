@@ -118,7 +118,7 @@ dotnet run
 启动成功后，日志里会看到类似下面的输出（数值因环境而异）：
 
 ```text
-Fantasy Next 1.0.0
+Fantasy Next 1.0.5
   Runtime   .NET 10.0.0 | osx-arm64 | JIT | Workstation GC
   Startup   Develop | all processes | type Game | group 0
   Topology  1 machine | 1 world | 1 process | 4 scenes

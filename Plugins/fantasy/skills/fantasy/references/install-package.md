@@ -83,7 +83,7 @@ Unity 包通过 [OpenUPM](https://openupm.com/packages/com.fantasy.next.unity/) 
    打开 **Window → Package Manager**，点击左上角的 **+**，选择 **Add package by name...**：
 
    - **Name** 填 `com.fantasy.next.unity`
-   - **Version** 填版本号（例如 `1.0.0`），留空则安装最新版
+   - **Version** 填版本号（例如 `1.0.5`），留空则安装最新版
 
    点击 **Add**。
 

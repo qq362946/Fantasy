@@ -104,7 +104,7 @@ Fantasy.Host.Run(args, log);
 // Host.Run 返回时服务器已经关闭，using 结束时 Dispose 刷新日志。
 ```
 
-接上之后，`ILog.Info` 收到的第一条日志就是启动摘要（`Fantasy Next 1.0.0 ...` 那几行），看到它就说明生效了。
+接上之后，`ILog.Info` 收到的第一条日志就是启动摘要（`Fantasy Next 1.0.5 ...` 那几行），看到它就说明生效了。
 
 > **注意**：Serilog 命名空间里也有一个静态类 `Log`。同一个文件里同时 `using Fantasy;` 和 `using Serilog;` 时，`Log.Info(...)` 会有歧义，业务代码里写 `Fantasy.Log.Info(...)`，或者别同时引入这两个命名空间。
 

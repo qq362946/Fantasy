@@ -9,7 +9,7 @@
     <!-- NuGet：dotnet pack -c Release -->
     <PropertyGroup>
         <PackageId>Fantasy-Next.DotNet</PackageId>
-        <Version>1.0.3</Version>
+        <Version>1.0.5</Version>
         <Authors>qq362946</Authors>
         <Description>Fantasy-Next .NET 客户端。</Description>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
