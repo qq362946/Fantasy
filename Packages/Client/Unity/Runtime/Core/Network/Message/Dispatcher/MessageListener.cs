@@ -55,6 +55,13 @@ namespace Fantasy.Network
             _session = session;
         }
 
+        // 强转只在这一处：按 T 的协议号取出对应的监听项，没有则返回 null。
+        private Listener<T> Find<T>() where T : IMessage, new()
+        {
+            _listeners.TryGetValue(Listener<T>.OpCode, out var listener);
+            return listener as Listener<T>;
+        }
+
         public void Add<T>(Action<Session, T> handler) where T : IMessage, new()
         {
             if (handler == null)
@@ -62,17 +69,29 @@ namespace Fantasy.Network
                 throw new ArgumentNullException(nameof(handler));
             }
 
-            if (!_listeners.TryGetValue(Listener<T>.OpCode, out var listener))
+            var listener = Find<T>();
+
+            if (listener == null)
             {
-                _listeners.Add(Listener<T>.OpCode, listener = new Listener<T>());
+                listener = new Listener<T>();
+                _listeners.Add(Listener<T>.OpCode, listener);
             }
 
-            ((Listener<T>)listener).Handlers += handler;
+            listener.Handlers += handler;
         }
 
         public void Remove<T>(Action<Session, T> handler) where T : IMessage, new()
         {
-            if (_listeners.TryGetValue(Listener<T>.OpCode, out var listener) && (((Listener<T>)listener).Handlers -= handler) == null)
+            var listener = Find<T>();
+
+            if (listener == null)
+            {
+                return;
+            }
+
+            listener.Handlers -= handler;
+
+            if (listener.Handlers == null)
             {
                 _listeners.Remove(Listener<T>.OpCode);
             }
@@ -85,10 +104,7 @@ namespace Fantasy.Network
         /// </summary>
         public void Notify<T>(T message) where T : IMessage, new()
         {
-            if (_listeners.TryGetValue(message.OpCode(), out var listener))
-            {
-                ((Listener<T>)listener).Invoke(_session, message);
-            }
+            Find<T>()?.Invoke(_session, message);
         }
 
         /// <summary>

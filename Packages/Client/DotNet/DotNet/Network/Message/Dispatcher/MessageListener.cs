@@ -1,13 +1,16 @@
 using System.Collections.Concurrent;
 using Fantasy.Stream;
 
+// 读不加锁是故意的：ConcurrentDictionary 本身可以并发读，锁只用来让"查找 + 增删"这组写操作保持原子。
+// ReSharper disable InconsistentlySynchronizedField
+
 namespace Fantasy.Network;
 
 /// <summary>
 /// Session.On / Session.Off 注册的推送监听表，每个 Session 一份。
 /// 注册和注销可以在任意线程调用（写操作加锁）；收包时在 Session 线程上无锁读取。
 /// </summary>
-internal sealed class MessageListener
+internal sealed class MessageListener(Session session)
 {
     private abstract class Listener
     {
@@ -19,7 +22,8 @@ internal sealed class MessageListener
         // 协议号只能从实例上取，每个消息类型只取一次。
         public static readonly uint OpCode = new T().OpCode();
 
-        public volatile Action<Session, T> Handlers;
+        // 只在 MessageListener 的写锁里修改；Session 线程用 Volatile.Read 读取。
+        public Action<Session, T> Handlers;
 
         public override void Notify(Session session, NetworkPackStream packStream)
         {
@@ -37,7 +41,7 @@ internal sealed class MessageListener
         {
             try
             {
-                Handlers?.Invoke(session, message);
+                Volatile.Read(ref Handlers)?.Invoke(session, message);
             }
             catch (Exception e)
             {
@@ -46,14 +50,14 @@ internal sealed class MessageListener
         }
     }
 
-    private readonly Session _session;
     private readonly Lock _writeLock = new();
     // 按协议号存，收包时用包头里的协议号查一次就够了。
     private readonly ConcurrentDictionary<uint, Listener> _listeners = new();
 
-    public MessageListener(Session session)
+    // 强转只在这一处：按 T 的协议号取出对应的监听项，没有则返回 null。
+    private Listener<T> Find<T>() where T : IMessage, new()
     {
-        _session = session;
+        return _listeners.GetValueOrDefault(Listener<T>.OpCode) as Listener<T>;
     }
 
     public void Add<T>(Action<Session, T> handler) where T : IMessage, new()
@@ -62,7 +66,15 @@ internal sealed class MessageListener
 
         lock (_writeLock)
         {
-            ((Listener<T>)_listeners.GetOrAdd(Listener<T>.OpCode, static _ => new Listener<T>())).Handlers += handler;
+            var listener = Find<T>();
+
+            if (listener == null)
+            {
+                listener = new Listener<T>();
+                _listeners[Listener<T>.OpCode] = listener;
+            }
+
+            listener.Handlers += handler;
         }
     }
 
@@ -70,7 +82,16 @@ internal sealed class MessageListener
     {
         lock (_writeLock)
         {
-            if (_listeners.TryGetValue(Listener<T>.OpCode, out var listener) && (((Listener<T>)listener).Handlers -= handler) == null)
+            var listener = Find<T>();
+
+            if (listener == null)
+            {
+                return;
+            }
+
+            listener.Handlers -= handler;
+
+            if (listener.Handlers == null)
             {
                 _listeners.TryRemove(Listener<T>.OpCode, out _);
             }
@@ -90,10 +111,7 @@ internal sealed class MessageListener
     /// </summary>
     public void Notify<T>(T message) where T : IMessage, new()
     {
-        if (_listeners.TryGetValue(message.OpCode(), out var listener))
-        {
-            ((Listener<T>)listener).Invoke(_session, message);
-        }
+        Find<T>()?.Invoke(session, message);
     }
 
     /// <summary>
@@ -106,7 +124,7 @@ internal sealed class MessageListener
             return false;
         }
 
-        listener.Notify(_session, packStream);
+        listener.Notify(session, packStream);
         return true;
     }
 }
