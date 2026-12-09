@@ -1,4 +1,7 @@
+using Fantasy.Assembly;
 using Fantasy.Helper;
+using Fantasy.Network;
+using Fantasy.Serialize;
 // ReSharper disable UnusedMember.Global
 // ReSharper disable InconsistentNaming
 
@@ -9,6 +12,7 @@ public static class Client
     public const string VERSION = "Fantasy.DotNet 1.0.3";
     
     private static Task _closeTask;
+    private static Task _protocolTablesReady;
     private static Thread _thread;
    
     private static readonly Lock LifecycleLock = new();
@@ -16,6 +20,18 @@ public static class Client
     public static bool IsClosing { get; private set; }
     public static int MaxMessageSize { get; private set; }
     public static SynchronizationContext Context { get; private set; }
+
+    internal static MessageDispatcher MessageDispatcher { get; private set; }
+    internal static ProtoBufSerialize ProtoBufSerialize { get; private set; }
+
+    internal static Task InitializeProtocolTablesAsync() => _protocolTablesReady ??= RegisterProtocolTablesAsync();
+
+    private static async Task RegisterProtocolTablesAsync()
+    {
+        MessageDispatcher = new MessageDispatcher();
+        ProtoBufSerialize = new ProtoBufSerialize();
+        await Task.WhenAll(MessageDispatcher.Initialize(Context), ProtoBufSerialize.Initialize(Context));
+    }
 
     /// <summary>
     /// 启动客户端后台线程，由宿主管理客户端的生命周期。
@@ -118,7 +134,17 @@ public static class Client
             throw;
         }
         
-        ThreadScheduler.Close();
+        if (_protocolTablesReady != null)
+        {
+            try { await _protocolTablesReady.ConfigureAwait(false); }
+            catch { /* 等待建立连接的调用方已经收到初始化错误。 */ }
+            AssemblyLifecycle.Remove(MessageDispatcher);
+            AssemblyLifecycle.Remove(ProtoBufSerialize);
+            _protocolTablesReady = null;
+            MessageDispatcher = null;
+            ProtoBufSerialize = null;
+        }
+
         Context?.Close();
         
         var thread = _thread;
