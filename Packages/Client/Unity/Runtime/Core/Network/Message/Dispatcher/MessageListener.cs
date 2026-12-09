@@ -25,6 +25,7 @@ namespace Fantasy.Network
             {
                 var message = (T)session.ProtoBufSerialize.Deserialize(typeof(T), packStream);
 
+                session.RaiseMessageReceived(message);
                 Invoke(session, message);
 
                 if (message.AutoReturn)

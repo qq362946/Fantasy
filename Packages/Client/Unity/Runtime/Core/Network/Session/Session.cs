@@ -59,6 +59,37 @@ namespace Fantasy
         public event Action<Session, SessionDisconnectReason> Disconnected;
         
         /// <summary>
+        /// 所有 Session 发出消息前触发（Send 和 Call），用于统一打印日志。回调返回后消息可能被回收，不要在回调之外持有它。
+        /// </summary>
+        public static event Action<Session, IMessage> MessageSending;
+
+        /// <summary>
+        /// 所有 Session 收到消息（推送和 RPC 回应）并反序列化后、交给处理器前触发。没人处理的推送不会反序列化，也不会触发。
+        /// </summary>
+        public static event Action<Session, IMessage> MessageReceived;
+        
+        private void RaiseMessageSending(IMessage message) => Raise(MessageSending, message);
+        internal void RaiseMessageReceived(IMessage message) => Raise(MessageReceived, message);
+
+        private void Raise(Action<Session, IMessage> handlers, IMessage message)
+        {
+            if (handlers == null)
+            {
+                return;
+            }
+
+            try
+            {
+                handlers(this, message);
+            }
+            catch (Exception e)
+            {
+                // 日志回调的异常不能影响消息收发。
+                Log.Error(e);
+            }
+        }
+
+        /// <summary>
         /// 带原因的断开，只记录第一个非 Local 的原因。
         /// </summary>
         internal void Dispose(SessionDisconnectReason reason)
@@ -319,6 +350,7 @@ namespace Fantasy
                 return;
             }
 
+            RaiseMessageSending(message);
             _network.Send(rpcId, message);
         }
 
@@ -343,6 +375,7 @@ namespace Fantasy
 
             var rpcId = ++_rpcId;
             Callback.Add(rpcId, task);
+            RaiseMessageSending(request);
 
             try
             {

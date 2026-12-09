@@ -89,7 +89,7 @@ Fantasy 是一个 C# 分布式游戏服务器框架。本 skill 讲的是它的�
 | 导出协议、OpCode 缓存、生成代码怎么用 | `protocol-export.md` |
 | 连接、收发、心跳、断线、推送、广播 | `session.md` |
 | 写服务器的消息处理器、错误码、异常行为 | `message-handler.md` |
-| 客户端接收服务器推送：`Message<T>` 处理器、`session.On` / `session.Off` | `client-message.md` |
+| 客户端接收服务器推送：`Message<T>` 处理器、`session.On` / `session.Off`；统一监听收发消息打日志：`Session.MessageSending` / `Session.MessageReceived` | `client-message.md` |
 | Scene 之间发消息、超时与断线 | `inner-messaging.md` |
 | 漫游路由、Terminus、传送、顶号重连 | `roaming.md` |
 | HTTP 接口、ASP.NET Core 控制器 | `http.md` |

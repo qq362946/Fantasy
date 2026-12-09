@@ -42,6 +42,8 @@ namespace Fantasy.Network
                 return;
             }
             
+            session.RaiseMessageReceived(messageObject);
+
             try
             {
                 await Run(session, messageObject);

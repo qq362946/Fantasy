@@ -25,6 +25,16 @@ public sealed partial class Session : IDisposable
     internal SynchronizationContext Context { get; set; }
     
     /// <summary>
+    /// On / Off 注册的推送监听表
+    /// </summary>
+    internal MessageListener MessageListener;
+
+    /// <summary>
+    /// 消息调度器
+    /// </summary>
+    private ClientMessageScheduler _messageScheduler;
+    
+    /// <summary>
     /// ProtoBuf序列化器
     /// </summary>
     public ProtoBufSerialize ProtoBufSerialize { get; private set; }
@@ -34,16 +44,6 @@ public sealed partial class Session : IDisposable
     /// </summary>
     public MessageDispatcher MessageDispatcher { get; private set; }
     
-    /// <summary>
-    /// On / Off 注册的推送监听表
-    /// </summary>
-    internal readonly MessageListener MessageListener;
-
-    /// <summary>
-    /// 消息调度器
-    /// </summary>
-    public ClientMessageScheduler MessageScheduler { get; private set; }
-    
     public bool IsDisposed => Id == 0;
 
     /// <summary>
@@ -51,6 +51,40 @@ public sealed partial class Session : IDisposable
     /// 回调在调用 Session.Connect 时所在的 SynchronizationContext 上执行；没有的话在 Client 线程上执行。
     /// </summary>
     public event Action<Session, SessionDisconnectReason> Disconnected;
+
+    /// <summary>
+    /// 所有 Session 发出消息前触发（Send 和 Call），用于统一打印日志。回调在 Session 的线程上执行，不会切回调用方线程。
+    /// 回调返回后消息可能被回收，不要在回调之外持有它。
+    /// </summary>
+    public static event Action<Session, IMessage> MessageSending;
+
+    /// <summary>
+    /// 所有 Session 收到消息（推送和 RPC 回应）并反序列化后、交给处理器前触发，同样在 Session 的线程上执行。
+    /// 没人处理的推送不会反序列化，也不会触发。
+    /// </summary>
+    public static event Action<Session, IMessage> MessageReceived;
+
+    // 没人订阅时只有一次静态字段判空，没有分配。
+    private void RaiseMessageSending(IMessage message) => Raise(MessageSending, message);
+    internal void RaiseMessageReceived(IMessage message) => Raise(MessageReceived, message);
+
+    private void Raise(Action<Session, IMessage> handlers, IMessage message)
+    {
+        if (handlers == null)
+        {
+            return;
+        }
+
+        try
+        {
+            handlers(this, message);
+        }
+        catch (Exception e)
+        {
+            // 日志回调的异常不能影响消息收发。
+            Log.Error(e);
+        }
+    }
 
     private CallerContext _connectCaller;
     private SessionDisconnectReason _disconnectReason;
@@ -236,7 +270,7 @@ public sealed partial class Session : IDisposable
 
         try
         {
-            MessageScheduler.Scheduler(receivePackStream);
+            _messageScheduler.Scheduler(receivePackStream);
         }
         catch (Exception e)
         {
@@ -292,6 +326,7 @@ public sealed partial class Session : IDisposable
             return;
         }
         
+        RaiseMessageSending(message);
         _network.Send(rpcId, message);
     }
 
@@ -328,6 +363,7 @@ public sealed partial class Session : IDisposable
         
         var rpcId = ++_rpcId;
         Callback.Add(rpcId, (task, caller));
+        RaiseMessageSending(request);
         
         try
         {

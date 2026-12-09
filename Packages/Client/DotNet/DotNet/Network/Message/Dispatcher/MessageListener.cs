@@ -29,6 +29,7 @@ internal sealed class MessageListener(Session session)
         {
             var message = (T)session.ProtoBufSerialize.Deserialize(typeof(T), packStream);
 
+            session.RaiseMessageReceived(message);
             Invoke(session, message);
 
             if (message.AutoReturn)

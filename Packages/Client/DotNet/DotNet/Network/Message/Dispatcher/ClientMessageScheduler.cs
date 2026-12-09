@@ -6,7 +6,7 @@ using CallerContext = System.Threading.SynchronizationContext;
 
 namespace Fantasy.Network.Message;
 
-public sealed class ClientMessageScheduler
+internal sealed class ClientMessageScheduler
 {
     private readonly Session _session;
     private readonly MessageDispatcher _messageDispatcher;
@@ -62,6 +62,8 @@ public sealed class ClientMessageScheduler
                     {
                         return;
                     }
+
+                    _session.RaiseMessageReceived(aResponse);
 
                     if (!_callback.Remove(packStream.RpcId, out var callback))
                     {

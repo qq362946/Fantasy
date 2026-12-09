@@ -14,8 +14,6 @@ public sealed partial class Session
     
     private Session()
     {
-        MessageListener = new MessageListener(this);
-
         while (true)
         {
             if (Sessions.ContainsKey(++_idCounter))
@@ -85,6 +83,11 @@ public sealed partial class Session
                 MessageListener.Clear();
                 FailHandshake(new ObjectDisposedException(nameof(Session), "握手完成前连接已断开。"));
                 RaiseDisconnected();
+
+                ProtoBufSerialize = null;
+                MessageDispatcher = null;
+                MessageListener = null;
+                _messageScheduler = null;
             }
         }
     }
@@ -124,7 +127,8 @@ public sealed partial class Session
                 ObjectDisposedException.ThrowIf(Client.IsClosing || session.Context.IsClosed || session.IsDisposed, typeof(Client));
                 session.ProtoBufSerialize = Client.ProtoBufSerialize;
                 session.MessageDispatcher = Client.MessageDispatcher;
-                session.MessageScheduler = new ClientMessageScheduler(session);
+                session.MessageListener = new MessageListener(session);
+                session._messageScheduler = new ClientMessageScheduler(session);
                 
                 switch (networkProtocolType)
                 {

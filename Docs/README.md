@@ -218,7 +218,7 @@
 2. [启动 .NET 客户端](01-Startup/02-DotNetClient.md) 或 [启动 Unity 客户端](01-Startup/03-Unity.md)
 3. [网络协议定义](03-Networking/01-Protocol.md)、[协议导出工具](03-Networking/02-ProtocolExport.md) —— 只需关注 Outer 协议和客户端导出
 4. [Session 与客户端通信](03-Networking/03-Session.md) —— 连接、心跳、断线
-5. [客户端接收服务器推送](03-Networking/08-ClientMessage.md) —— `Message<T>` 处理器和 `session.On<T>` 监听
+5. [客户端接收服务器推送](03-Networking/08-ClientMessage.md) —— `Message<T>` 处理器、`session.On<T>` 监听、统一监听收发消息
 6. [定时器](04-CoreSystems/04-Timer.md)、[日志系统](02-Server/04-Logging.md) 中的客户端小节
 7. Unity 里想用实体、组件、系统组织逻辑时，读 [Unity 客户端的实体系统](04-CoreSystems/08-UnityEntity.md)（可跳过）
 

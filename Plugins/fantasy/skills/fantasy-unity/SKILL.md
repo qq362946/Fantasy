@@ -136,7 +136,8 @@ public sealed class MailPanel : MonoBehaviour
 - 监听只对这个 Session 生效，**断线重连得到新 Session 后要重新注册**；`Message<T>` 处理器不受重连影响。
 - 同一条消息两种方式都有时，先执行处理器，`Run` 结束后再通知监听者。
 - 收到既没有处理器也没有监听的推送，只记一条 `Found Unhandled Message` 警告，不断开连接。
-- 两种方式怎么选、完整规则见 `client-message.md`。
+- 要统一打印所有收发消息的日志，订阅静态事件 `Session.MessageSending` / `Session.MessageReceived`（`Action<Session, IMessage>`），不要自己包一层 `Send` / `Call` 或给每条消息写处理器；不订阅没有开销。
+- 两种方式怎么选、完整规则见 `client-message.md`（统一监听在第 8 节）。
 
 ## 6. WebGL
 

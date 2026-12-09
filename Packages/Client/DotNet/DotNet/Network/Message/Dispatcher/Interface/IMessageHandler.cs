@@ -41,6 +41,8 @@ public abstract class Message<T> : IMessageHandler where T : IMessage, new()
             return;
         }
             
+        session.RaiseMessageReceived(messageObject);
+
         try
         {
             await Run(session, messageObject);

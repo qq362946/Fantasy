@@ -62,6 +62,8 @@ namespace Fantasy.Network.Message
                             return;
                         }
 
+                        _session.RaiseMessageReceived(aResponse);
+
                         if (!_callback.Remove(packStream.RpcId, out var callback))
                         {
                             throw new MessageSchedulerException($"RPC callback not found (RpcId: {packStream.RpcId}, ProtocolCode: {packStream.ProtocolCode}).");

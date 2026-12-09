@@ -1,6 +1,6 @@
 # 客户端接收服务器推送
 
-服务器主动发给客户端的消息（Gate 的 `session.Send`、Map 经 `terminus.SendToClient` 的推送），客户端有两种接收方式，可以只用一种，也可以同时用。本文对 .NET 客户端和 Unity 客户端都适用，两者的差别集中在 [第 5 节](#5-线程net-与-unity-的差别)。
+服务器主动发给客户端的消息（Gate 的 `session.Send`、Map 经 `terminus.SendToClient` 的推送），客户端有两种接收方式，可以只用一种，也可以同时用。需要统一打印所有收发消息的日志，见 [第 8 节](#8-统一监听所有收发消息)。本文对 .NET 客户端和 Unity 客户端都适用，两者的差别集中在 [第 5 节](#5-线程net-与-unity-的差别)。
 
 客户端发出的请求不需要在这里处理：响应就是 `session.Call` 的返回值，见 [Session 与客户端通信](03-Session.md)。服务器端的处理器见 [消息处理器](04-MessageHandler.md)。
 
@@ -207,7 +207,40 @@ Found Unhandled Message: MyGame.G2C_Kick，既没有 Message<T> 处理器，也�
 
 这一点和服务器不同：服务器上缺处理器会断开连接，见 [消息处理器](04-MessageHandler.md#6-错误码与异常)。
 
-## 8. 常见问题
+## 8. 统一监听所有收发消息
+
+要在一个地方打印所有消息的收发日志时，订阅 `Session` 上的两个静态事件。它们对所有 Session 生效，重连之后不用重新订阅：
+
+```csharp
+Session.MessageSending  += OnMessageSending;
+Session.MessageReceived += OnMessageReceived;
+
+static void OnMessageSending(Session session, IMessage message)
+{
+    Log.Debug($"[Send] {message.GetType().Name}");
+}
+
+static void OnMessageReceived(Session session, IMessage message)
+{
+    Log.Debug($"[Recv] {message.GetType().Name}");
+}
+```
+
+| 事件 | 什么时候触发 |
+|---|---|
+| `Session.MessageSending` | `Send` 和 `Call` 把消息交给网络层之前 |
+| `Session.MessageReceived` | 收到推送或 `Call` 的响应，反序列化之后、交给处理器 / 监听者 / `Call` 的等待方之前 |
+
+规则：
+
+- **不订阅就没有开销**：每条消息只多一次判空，没有分配，也不会为了它多反序列化一次。正式包里不订阅即可，比如把订阅放在 `#if DEBUG` 或 `UNITY_EDITOR || DEVELOPMENT_BUILD` 里。
+- **只用来观察**，不要在回调里修改或保存 `message`：回调返回后它会继续发送或交给处理器，之后回到对象池。
+- **没有人处理的推送不触发 `MessageReceived`**：这类消息不会被反序列化，只有 [第 7 节](#7-没有人处理的消息) 的警告。心跳和握手也不触发。
+- **回调抛异常只记日志**，消息照常收发。
+- **线程**：Unity 客户端在主线程回调；.NET 客户端在 Session 的线程回调，不会切回调用 `Send` / `Call` 的线程，订阅和取消订阅可以在任意线程。
+- **事件是静态的，不会随 Session 释放而清空**，不再需要时自己 `-=`。Unity 关闭了 Domain Reload 时，上一次 Play 的订阅会留到下一次。
+
+## 9. 常见问题
 
 | 现象 | 原因 |
 |------|------|
