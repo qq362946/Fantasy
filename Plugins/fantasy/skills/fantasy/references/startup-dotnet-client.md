@@ -80,7 +80,7 @@ public partial class App : Application
 
 WinForms 写法相同：在主窗体的 `Load` 事件里启动和连接，在 `FormClosed` 事件里关闭。
 
-> **注意**：服务器主动推送的消息，处理器在框架线程上执行，不在 UI 线程。处理器里要更新界面，WPF 用 `Dispatcher.Invoke`，WinForms 用 `Control.Invoke`。
+> **注意**：服务器主动推送的消息，`Message<T>` 处理器和 `session.On<T>` 的回调都在框架线程上执行，不在 UI 线程。要在里面更新界面，WPF 用 `Dispatcher.Invoke`，WinForms 用 `Control.Invoke`。
 
 ## 3. 运行
 
@@ -94,5 +94,5 @@ WinForms 写法相同：在主窗体的 `Load` 事件里启动和连接，在 `F
 ## 下一步
 
 - [网络协议定义](protocol.md) / [协议导出工具](protocol-export.md)：定义要收发的消息，导出客户端代码。
-- [消息处理器](message-handler.md)：处理服务器推送的消息。
+- [客户端接收服务器推送](client-message.md)：`Message<T>` 处理器和 `session.On<T>` 监听。
 - 完整可运行的例子见 `Demo/DotNet`。

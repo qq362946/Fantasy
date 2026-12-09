@@ -4,6 +4,8 @@
 
 框架负责：把消息反序列化后交给你的 `Run`；RPC 处理器自动创建响应对象、`Run` 结束后自动回复；`Run` 结束后把消息归还对象池。
 
+本文讲的是**服务器端**的处理器。客户端怎么接收服务器的推送（`Message<T>` 处理器和 `session.On<T>` 监听），见 [客户端接收服务器推送](08-ClientMessage.md)。
+
 ## 1. 选基类
 
 基类按协议的接口选（接口写在 `.proto` 里，见 [网络协议定义](01-Protocol.md)）。所有基类和 `[Message]` 都在命名空间 `Fantasy.Network`。
@@ -16,7 +18,6 @@
 | `PeerRPC<TEntity, TRequest, TResponse>` | `IPeerRequest`：服务器之间的请求 | `(TEntity entity, TRequest request, TResponse response, Action reply)` |
 | `Roaming<TEntity, TMessage>` | `IRoamingMessage`：漫游单向消息，写在目标 Scene 上 | `(TEntity entity, TMessage message)` |
 | `RoamingRPC<TEntity, TRequest, TResponse>` | `IRoamingRequest`：漫游请求，写在目标 Scene 上 | `(TEntity entity, TRequest request, TResponse response, Action reply)` |
-| `Message<T>`（客户端） | 服务器推给客户端的 `IMessage` | `(Session session, T message)` |
 
 所有处理器都要注意：
 
@@ -30,7 +31,7 @@
 ```csharp
 [Message("Gate")]      // 只在 type 为 Gate 的 Scene 上注册（Fantasy.jsonc 里 Scene 的 type，区分大小写）
 [Message("Gate,Map")]  // 多种 Scene，逗号分隔
-[Message]              // 所有 Scene；客户端只能这样写，因为客户端不区分 Scene
+[Message]              // 所有 Scene
 ```
 
 同一种 Scene 有多个实例时（比如两个 Map），每个实例都会注册。
@@ -163,29 +164,7 @@ public sealed class C2M_TransferHandler : RoamingRPC<Terminus, C2M_TransferReque
 
 漫游请求在到达处理器之前就失败时，框架会替目标端回一个带错误码的响应：连接还没有调用过 `session.BindRoaming` 时是 `ErrRoamingNoRoute`，目标 Scene 上找不到 Terminus 时是 `ErrNotFoundPeer`。
 
-## 6. 客户端推送处理器
-
-客户端只有 `Message<T>` 一个基类，用来接收服务器推来的消息，包括 Gate 的 `session.Send` 和 Map 经 `terminus.SendToClient` 的推送。客户端的请求不需要处理器，响应就是 `session.Call` 的返回值。
-
-```csharp
-[Message] // 客户端只能写无参的 [Message]
-public sealed class G2C_KickHandler : Message<G2C_Kick>
-{
-    // 交给业务代码的一种写法：放进 Channel 按顺序消费。只拷需要的字段，不要保存 message 本身
-    public static readonly Channel<string> Received = Channel.CreateUnbounded<string>();
-
-    protected override async FTask Run(Session session, G2C_Kick message)
-    {
-        Received.Writer.TryWrite(message.Reason);
-        await FTask.CompletedTask;
-    }
-}
-```
-
-- **.NET 客户端**：处理器运行在 Session 自己的线程上，和界面或入口逻辑交互要用线程安全的方式传递（如上面的 `Channel`，或 `TaskCompletionSource`）。
-- **Unity 客户端**：写法一样，处理器在主线程上执行，可以直接调用 `UnityEngine` 的 API。Unity 用的是 C# 9，命名空间要写成 `namespace Xxx { }` 的大括号形式。
-
-## 7. 错误码与异常
+## 6. 错误码与异常
 
 框架错误码定义在服务器端的 `FrameworkErrorCode`（命名空间 `Fantasy`）。客户端包里没有这个类，需要时按数值自己定义常量：
 
@@ -212,12 +191,15 @@ public sealed class G2C_KickHandler : Message<G2C_Kick>
 
 处理器里发起内网调用时的失败（超时、连接断开等），见 [服务器间通信](05-InnerMessaging.md)。这些异常在 RPC 处理器里没被捕获的话，最终也会变成给上游的 `ErrRpcFail`。
 
-> **注意：缺处理器会断开连接。**Scene 认识一条协议（协议归属写了这个 Scene），却没有对应的处理器时，会抛出 `Found Unhandled Message: 协议全名`，并**关闭这个连接**。完全不认识的协议号则直接忽略。客户端的行为一样。内网也是如此，而且断开的是**两个 Scene 之间的内网连接**，影响远大于断开一个客户端。所以新增一条客户端会发的协议时，要同时写好服务器的处理器；新增一条服务器会推送的协议时，要在客户端写好 `Message<T>` 处理器。看到这条日志时，按顺序检查：类上有没有标 `[Message]`，Scene 名字和 `type` 是否完全一致，是不是直接继承了基类，处理器所在的程序集有没有初始化。
+> **注意：缺处理器会断开连接。**Scene 认识一条协议（协议归属写了这个 Scene），却没有对应的处理器时，会抛出 `Found Unhandled Message: 协议全名`，并**关闭这个连接**。完全不认识的协议号则直接忽略。内网也是如此，而且断开的是**两个 Scene 之间的内网连接**，影响远大于断开一个客户端。所以新增一条客户端会发的协议时，要同时写好服务器的处理器。看到这条日志时，按顺序检查：类上有没有标 `[Message]`，Scene 名字和 `type` 是否完全一致，是不是直接继承了基类，处理器所在的程序集有没有初始化。
+>
+> 客户端不一样：收到没人处理的推送只记一条警告，不断开连接，见 [客户端接收服务器推送](08-ClientMessage.md#7-没有人处理的消息)。
 
 ## 相关文档
 
 - [网络协议定义](01-Protocol.md) / [协议导出工具](02-ProtocolExport.md)
 - [Session 与客户端通信](03-Session.md)
+- [客户端接收服务器推送](08-ClientMessage.md)：客户端的 `Message<T>` 处理器和 `session.On<T>` 监听
 - [服务器间通信（PeerMessenger）](05-InnerMessaging.md)
 - [漫游与传送](06-Roaming.md)
 - [Scene 与生命周期](../02-Server/03-SceneAndLifecycle.md)

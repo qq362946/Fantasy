@@ -166,19 +166,7 @@ if (response.ErrorCode != 0) return;
 //   协议发到了没有对应处理器的 Scene，服务器记一条 Found Unhandled Message 并断开这个 Session，等待中的 Call 以异常结束。
 ```
 
-**线程（.NET 客户端）**：每个 Session 有自己的一条线程。`Send` / `Call` 可以在任意线程调用，`Call` 的结果回到调用 `Call` 时的同步上下文上。服务器推来的消息由消息处理器接收，运行在 **Session 自己的线程**上，要和界面或入口逻辑交互时，用线程安全的方式传递（Demo 里用 `TaskCompletionSource` 和 `Channel`）：
-
-```csharp
-[Message] // 客户端不区分 Scene，不带参数
-public sealed class G2C_KickHandler : Message<G2C_Kick>
-{
-    protected override async FTask Run(Session session, G2C_Kick message)
-    {
-        Console.WriteLine($"被踢下线：{message.Reason}");
-        await FTask.CompletedTask;
-    }
-}
-```
+**线程（.NET 客户端）**：每个 Session 有自己的一条线程。`Send` / `Call` 可以在任意线程调用，`Call` 的结果回到调用 `Call` 时的同步上下文上。服务器推来的消息用 `Message<T>` 处理器或 `session.On<T>` 监听接收，回调运行在 **Session 自己的线程**上，写法和线程注意事项见 [客户端接收服务器推送](08-ClientMessage.md)。
 
 ### 断线与关闭
 
@@ -191,7 +179,7 @@ session.Disconnected += (s, reason) =>
     if (reason != SessionDisconnectReason.Local)
     {
         // 不是自己断开的，可以重连：重新 Session.Connect 得到一个新的 Session。
-        // 旧 Session 上订阅的事件、等待中的 Call 不会转移过去，要重新订阅。
+        // 旧 Session 上订阅的事件、session.On 注册的监听、等待中的 Call 不会转移过去，要重新订阅。
     }
 };
 
@@ -213,14 +201,15 @@ await Session.CloseAll();    // 断开所有
 
 Unity 的 Session 由 .NET 客户端改写而来，`Connect` 的参数、`Send` / `Call`、`Disconnected`、断开原因、生成的扩展方法都一样，上面的写法可以直接用。不同的是：
 
-- **所有调用都在主线程**：没有每个 Session 一条线程，`Connect`、`Send`、`Call`、`Dispose`、`CloseAll` 只能在主线程调用，回调和消息处理器也都在主线程上执行。
+- **所有调用都在主线程**：没有每个 Session 一条线程，`Connect`、`Send`、`Call`、`Dispose`、`CloseAll` 只能在主线程调用，回调、消息处理器和 `session.On` 的监听也都在主线程上执行。
 - `Session.CloseAll()` 是同步方法，不能 `await`。
 - 多一个 `Session.All`，列出当前所有 Session，供 Inspector 显示。
 
 ## 相关文档
 
 - [协议导出工具](02-ProtocolExport.md)：生成的扩展方法
-- [消息处理器](04-MessageHandler.md)
+- [消息处理器](04-MessageHandler.md)：服务器端的处理器
+- [客户端接收服务器推送](08-ClientMessage.md)：`Message<T>` 处理器和 `session.On<T>` 监听
 - [Entity 实体与组件](../04-CoreSystems/01-Entity.md)：Session 组件
 - [漫游与传送](06-Roaming.md)
 - [HTTP 服务](07-Http.md)

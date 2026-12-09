@@ -13,7 +13,7 @@
       "depth": 0,
       "source": "local",
       "dependencies": {
-        "com.fantasy.next.unity": "*"
+        "com.fantasy.next.unity": "1.0.4"
       }
     },
     "com.unity.collab-proxy": {

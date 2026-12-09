@@ -35,6 +35,11 @@ public sealed partial class Session : IDisposable
     public MessageDispatcher MessageDispatcher { get; private set; }
     
     /// <summary>
+    /// On / Off 注册的推送监听表
+    /// </summary>
+    internal readonly MessageListener MessageListener;
+
+    /// <summary>
     /// 消息调度器
     /// </summary>
     public ClientMessageScheduler MessageScheduler { get; private set; }
@@ -240,6 +245,24 @@ public sealed partial class Session : IDisposable
             Log.Error(e);
             Dispose(SessionDisconnectReason.ProtocolError);
         }
+    }
+
+    /// <summary>
+    /// 监听服务器在这个 Session 上推送的消息，不用写 Message&lt;T&gt; 子类；和 Message&lt;T&gt; 处理器可以同时存在。可以在任意线程调用，返回后立即生效。
+    /// 回调和 Message&lt;T&gt;.Run 一样在 Session 的线程上执行，不会切回调用 On 的线程。
+    /// 消息在回调返回后会被回收，不要在回调之外持有它。Session 释放时监听自动清空，重连得到的新 Session 需要重新注册。
+    /// </summary>
+    public void On<T>(Action<Session, T> handler) where T : IMessage, new()
+    {
+        MessageListener.Add(handler);
+    }
+
+    /// <summary>
+    /// 取消 <see cref="On{T}"/> 注册的监听。可以在任意线程调用；正在执行中的那一次回调不会被打断。
+    /// </summary>
+    public void Off<T>(Action<Session, T> handler) where T : IMessage, new()
+    {
+        MessageListener.Remove(handler);
     }
 
     /// <summary>

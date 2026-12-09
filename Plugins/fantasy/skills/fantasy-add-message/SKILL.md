@@ -13,7 +13,7 @@ description: 在 Fantasy 项目里新增一条网络消息的完整流程：选�
 |----------|-----------|------|----------|--------------|--------------|
 | 客户端 → 服务器 | 要 | `Outer/` | `// IRequest,响应名` + `// IResponse` | `MessageRPC<请求, 响应>` | `await session.请求名(...)` |
 | 客户端 → 服务器 | 不要 | `Outer/` | `// IMessage` | `Message<T>` | `session.消息名(...)` |
-| 服务器 → 客户端（推送） | — | `Outer/` | `// IMessage`，名字以 `X2C_` 开头 | 客户端 `Message<T>` | `session.Send(X.Create())` |
+| 服务器 → 客户端（推送） | — | `Outer/` | `// IMessage`，名字以 `X2C_` 开头 | 客户端 `Message<T>` 或 `session.On<T>` | `session.Send(X.Create())` |
 | Scene → Scene | 要 | `Inner/` | `// IPeerRequest,响应名` + `// IPeerResponse` | `PeerRPC<TEntity, 请求, 响应>` | `await scene.PeerMessenger.Call(peerId, ...)` |
 | Scene → Scene | 不要 | `Inner/` | `// IPeerMessage` | `Peer<TEntity, T>` | `await scene.PeerMessenger.Send(peerId, ...)` |
 | 客户端 → 玩家所在的 Map（经 Gate 转发） | 要 / 不要 | `Outer/` | `// IRoamingRequest,响应名,路由类型` / `// IRoamingMessage,路由类型` | `RoamingRPC` / `Roaming` | 和普通请求一样调用 |
@@ -107,6 +107,23 @@ public sealed class G2C_KickHandler : Message<G2C_Kick>
 }
 ```
 
+客户端接收推送还有第二种写法，不用写类，适合只在某个界面打开时才关心的消息：
+
+```csharp
+session.On<G2C_NewMail>(OnNewMail);   // 拿到 Session 后注册，泛型参数要写出来
+session.Off<G2C_NewMail>(OnNewMail);  // 界面关闭时注销；Session 释放时会自动清空
+
+void OnNewMail(Session session, G2C_NewMail message)
+{
+    // 同步回调，返回后 message 就回收：不要保存它，也不要在 await 之后再读
+}
+```
+
+- 选哪种：不管哪个界面开着都要处理的（踢下线、数据同步）用 `Message<T>`；跟随界面或对象生命周期的用 `session.On<T>`。项目里已有的推送怎么写，就跟着怎么写。
+- `session.On<T>` 只对这个 Session 生效，**重连得到新 Session 后要重新注册**。
+- 两种可以同时存在：先执行处理器，`Run` 结束后再通知监听者。
+- 细节见 `client-message.md`。
+
 漫游处理器的 `TEntity` 写 `Terminus`（没绑定实体）或绑定的实体类型，见 `roaming.md`。
 
 ## 6. 写发送方
@@ -147,6 +164,7 @@ session.Send(G2C_Kick.Create());
 | `Call` 立刻抛“这个协议没有标注 'X'” | 内网协议归属漏了发起方 |
 | `Call` 等 20 秒后 `TimeoutException` | 目标不认识协议号，或处理器的 `TEntity` 和收件人类型不符（目标日志里有 `Address type conversion error`） |
 | 客户端收到 `ErrorCode = 100000002` | 处理器抛了异常，看服务器日志里的堆栈 |
+| 客户端日志 `Found Unhandled Message`（只是警告，不断开） | 这条推送既没有 `Message<T>` 处理器，也没有 `session.On` 监听：处理器没标 `[Message]` 或程序集没初始化；`session.On` 还没调用，或注册在了重连前的旧 Session 上 |
 | 漫游请求立刻返回 `ErrRoamingNoRoute` | Gate 还没为这个连接 `BindRoaming` + `OpenRoute` |
 
 交付时说明：改了哪些文件；导出命令是否运行过；哪些没验证（没编译、没实际跑）。

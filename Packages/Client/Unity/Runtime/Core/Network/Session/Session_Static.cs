@@ -70,20 +70,35 @@ namespace Fantasy
             }
             
             Id = 0;
+            
             if (_heartbeatTimerId != 0)
             {
                 Client.TimerScheduler?.Remove(_heartbeatTimerId);
                 _heartbeatTimerId = 0;
             }
+            
+            // 释放监听者引用的对象（通常是 UI）。
+            MessageListener.Clear();
+            
             if (ProtoBufSerialize != null)
+            {
                 Fantasy.Assembly.AssemblyLifecycle.Remove(ProtoBufSerialize);
+            }
+
             if (MessageDispatcher != null)
+            {
                 Fantasy.Assembly.AssemblyLifecycle.Remove(MessageDispatcher);
+            }
 
             // 还在握手就断开了：不认识握手协议的旧服务器会直接关闭连接。
             FailHandshake(new ObjectDisposedException(nameof(Session), "握手完成前连接已断开，服务器可能不支持协议版本握手。"));
             FailPendingCalls();
             RaiseDisconnected();
+
+            MessageDispatcher = null;
+            MessageListener = null;
+            ProtoBufSerialize = null;
+            _messageScheduler = null;
         }
     
         /// <summary>
@@ -117,7 +132,9 @@ namespace Fantasy
                 // 初始化 网络消息分发器
                 session.MessageDispatcher = await new MessageDispatcher().Initialize(session);
                 // 初始化消息调度器
-                session.MessageScheduler = new ClientMessageScheduler(session);
+                session._messageScheduler = new ClientMessageScheduler(session);
+                // 初始化消息监听器
+                session.MessageListener = new MessageListener(session);
 
                 switch (networkProtocolType)
                 {

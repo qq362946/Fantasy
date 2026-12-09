@@ -38,7 +38,7 @@ public static class Examples
             "发一条带枚举字段的 C2G_TestEnumMessage，核对枚举值原样到达。",
             EnumMessage),
         new("服务器主动推送",
-            "让 Gate 主动推一条 G2C_TestEmptyMessage 给客户端，客户端的消息处理器收到它。",
+            "让 Gate 主动推一条 G2C_TestEmptyMessage 给客户端，客户端的消息处理器和 session.On 监听都收到它。",
             ServerPush),
         new("服务器内部通信 Gate → Map",
             "Gate 用 Scene.PeerMessenger 给 Map 发一条单向消息，再发一个请求并拿到 Map 的回复，转交给客户端。",
@@ -175,6 +175,10 @@ public static class Examples
     {
         var push = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         G2C_TestEmptyMessageHandler.Waiter = push;
+        // 同一条推送也可以用 session.On 监听，不用写处理器类；两种方式可以同时存在。
+        var listened = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Action<Session, G2C_TestEmptyMessage> listener = (_, _) => listened.TrySetResult();
+        session.On(listener);
 
         Step("→ 发送请求 \"push\"，Gate 会先推一条消息，再回复");
         using var response = await session.C2G_TestRequest("push");
@@ -182,6 +186,10 @@ public static class Examples
 
         await push.Task;
         Step("← 消息处理器 G2C_TestEmptyMessageHandler 收到了推送 G2C_TestEmptyMessage");
+
+        await listened.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        session.Off(listener);
+        Step("← session.On 注册的监听也收到了同一条推送");
     }
 
     private static async Task PeerToMap(Session session)

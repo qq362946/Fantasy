@@ -23,26 +23,31 @@ namespace Fantasy
         
         private static readonly byte[] PingPacket = CreatePingPacket();
         public readonly Dictionary<long, FTask<IResponse>> Callback = new();
-    
+        
         public long Id { get; private set; }
         
         // 以下供 Inspector 显示用。
         public string RemoteAddress { get; private set; }
+        
+        /// <summary>
+        /// 消息分发器
+        /// </summary>
+        internal MessageDispatcher MessageDispatcher;
+    
+        /// <summary>
+        /// On / Off 注册的推送监听表
+        /// </summary>
+        internal MessageListener MessageListener;
+
+        /// <summary>
+        /// 消息调度器
+        /// </summary>
+        private ClientMessageScheduler _messageScheduler;
     
         /// <summary>
         /// ProtoBuf序列化器
         /// </summary>
         public ProtoBufSerialize ProtoBufSerialize { get; private set; }
-    
-        /// <summary>
-        /// 消息分发器
-        /// </summary>
-        public MessageDispatcher MessageDispatcher { get; private set; }
-    
-        /// <summary>
-        /// 消息调度器
-        /// </summary>
-        private ClientMessageScheduler MessageScheduler { get; set; }
     
         public bool IsDisposed => Id == 0;
 
@@ -265,7 +270,7 @@ namespace Fantasy
 
             try
             {
-                MessageScheduler.Scheduler(receivePackStream);
+                _messageScheduler.Scheduler(receivePackStream);
             }
             catch (Exception e)
             {
@@ -274,6 +279,25 @@ namespace Fantasy
                 Log.Error(e);
                 Dispose(SessionDisconnectReason.ProtocolError);
             }
+        }
+
+        /// <summary>
+        /// 监听服务器在这个 Session 上推送的消息，不用写 Message&lt;T&gt; 子类；和 Message&lt;T&gt; 处理器可以同时存在。只能在主线程调用。
+        /// 消息在回调返回后会被回收，不要在回调之外持有它。Session 释放时监听自动清空，重连得到的新 Session 需要重新注册。
+        /// </summary>
+        public void On<T>(Action<Session, T> handler) where T : IMessage, new()
+        {
+            Client.CheckMainThread();
+            MessageListener?.Add(handler);
+        }
+
+        /// <summary>
+        /// 取消 <see cref="On{T}"/> 注册的监听。只能在主线程调用。
+        /// </summary>
+        public void Off<T>(Action<Session, T> handler) where T : IMessage, new()
+        {
+            Client.CheckMainThread();
+            MessageListener?.Remove(handler);
         }
 
         /// <summary>

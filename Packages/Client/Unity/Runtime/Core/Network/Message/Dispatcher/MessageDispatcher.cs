@@ -11,8 +11,7 @@ using Fantasy.Tasks;
 
 namespace Fantasy.Network
 {
-
-    public sealed class MessageDispatcher : IAssemblyLifecycle
+    internal sealed class MessageDispatcher : IAssemblyLifecycle
     {
         private Session _session;
     
@@ -170,22 +169,28 @@ namespace Fantasy.Network
         }
 
         /// <summary>
-        /// 把收到的消息交给处理器。处理器委托自己完成反序列化，所以正常情况下只查这一次表。
+        /// 把收到的消息交给处理器。处理器委托自己完成反序列化，所以有处理器时只查这一次表。
         /// </summary>
         internal void MessageHandler(Session session, NetworkPackStream packStream)
         {
             var protocolCode = packStream.ProtocolCode;
 
+            // 有处理器时，Message<T>.Handle 跑完后会用同一份消息通知 Session.On 的监听者，这里不用再管。
             if (_messageHandlerDictionary.TryGetValue(protocolCode, out var handler))
             {
                 handler(session, packStream.RpcId, packStream).Coroutine();
                 return;
             }
 
-            // 没有处理器时才查类型：不认识的协议直接忽略，认识但没人处理的抛异常。
+            if (session.MessageListener.TryNotify(protocolCode, packStream))
+            {
+                return;
+            }
+
+            // 没人处理时才查类型：不认识的协议直接忽略，认识的打警告。
             if (_opCodeDictionary.TryGetValue(protocolCode, out var type))
             {
-                throw new InvalidOperationException($" Found Unhandled Message: {type.FullName}");
+                Log.Warning($"Found Unhandled Message: {type.FullName}，既没有 Message<T> 处理器，也没有 Session.On 监听。");
             }
         }
     }

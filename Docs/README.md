@@ -94,11 +94,10 @@
   - 心跳与空闲超时
   - 客户端 Session：`Send` / `Call`、线程、`Disconnected` 断线事件，Unity 差异
 
-- ✅ [04-MessageHandler.md](03-Networking/04-MessageHandler.md) - 消息处理器
+- ✅ [04-MessageHandler.md](03-Networking/04-MessageHandler.md) - 消息处理器（服务器端）
   - 选基类与通用规则，`[Message]` 特性
   - 外网：`Message<T>`、`MessageRPC<TRequest, TResponse>`
   - 内网：`Peer` 与 `PeerRPC`；漫游：`Roaming` 与 `RoamingRPC`
-  - 客户端推送处理器
   - 错误码与异常，缺处理器会断开连接
 
 - ✅ [05-InnerMessaging.md](03-Networking/05-InnerMessaging.md) - 服务器间通信（PeerMessenger）
@@ -118,6 +117,12 @@
   - 编写 ASP.NET Core 控制器，Action 在 Scene 线程上执行
   - `HttpLifecycle`：注册服务与中间件
   - 从 Web 调用其他 Scene，热重载、日志与关闭
+
+- ✅ [08-ClientMessage.md](03-Networking/08-ClientMessage.md) - 客户端接收服务器推送
+  - 两种方式怎么选：`Message<T>` 处理器、`session.On<T>` 监听
+  - `session.On` / `session.Off` 的用法，Unity 与 .NET 的例子
+  - 两种方式同时存在时的顺序，线程，断线重连后重新注册
+  - 没有人处理的消息只记警告，常见问题
 
 ---
 
@@ -213,7 +218,7 @@
 2. [启动 .NET 客户端](01-Startup/02-DotNetClient.md) 或 [启动 Unity 客户端](01-Startup/03-Unity.md)
 3. [网络协议定义](03-Networking/01-Protocol.md)、[协议导出工具](03-Networking/02-ProtocolExport.md) —— 只需关注 Outer 协议和客户端导出
 4. [Session 与客户端通信](03-Networking/03-Session.md) —— 连接、心跳、断线
-5. [消息处理器](03-Networking/04-MessageHandler.md) 中的「客户端推送处理器」
+5. [客户端接收服务器推送](03-Networking/08-ClientMessage.md) —— `Message<T>` 处理器和 `session.On<T>` 监听
 6. [定时器](04-CoreSystems/04-Timer.md)、[日志系统](02-Server/04-Logging.md) 中的客户端小节
 7. Unity 里想用实体、组件、系统组织逻辑时，读 [Unity 客户端的实体系统](04-CoreSystems/08-UnityEntity.md)（可跳过）
 
@@ -221,7 +226,7 @@
 
 1. [通过包管理器安装](00-Installation/01-Package.md) 服务器和 .NET 客户端，按 [启动服务器](01-Startup/01-Server.md) → [启动 .NET 客户端](01-Startup/02-DotNetClient.md) 跑通端到端
 2. [配置](02-Server/01-Configuration.md) → [命令行与部署](02-Server/02-CommandLine.md) → [Scene 与生命周期](02-Server/03-SceneAndLifecycle.md)
-3. [协议](03-Networking/01-Protocol.md) → [导出工具](03-Networking/02-ProtocolExport.md) → [Session](03-Networking/03-Session.md) → [消息处理器](03-Networking/04-MessageHandler.md)
+3. [协议](03-Networking/01-Protocol.md) → [导出工具](03-Networking/02-ProtocolExport.md) → [Session](03-Networking/03-Session.md) → [消息处理器](03-Networking/04-MessageHandler.md) → [客户端接收服务器推送](03-Networking/08-ClientMessage.md)
 4. [核心系统](04-CoreSystems/) 前七篇（第八篇是 Unity 客户端的实体系统，用到 Unity 时再看）
 5. [服务器间通信](03-Networking/05-InnerMessaging.md) → [漫游与传送](03-Networking/06-Roaming.md)
 6. 需要 Unity 时再读 [通过包管理器安装 · Unity 客户端](00-Installation/01-Package.md#unity-客户端)

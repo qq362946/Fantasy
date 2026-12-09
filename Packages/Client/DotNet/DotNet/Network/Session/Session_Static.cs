@@ -14,6 +14,8 @@ public sealed partial class Session
     
     private Session()
     {
+        MessageListener = new MessageListener(this);
+
         while (true)
         {
             if (Sessions.ContainsKey(++_idCounter))
@@ -79,6 +81,8 @@ public sealed partial class Session
                 _network = null;
                 Id = 0;
                 Sessions.Remove(id);
+                // 释放监听者引用的对象。
+                MessageListener.Clear();
                 FailHandshake(new ObjectDisposedException(nameof(Session), "握手完成前连接已断开。"));
                 RaiseDisconnected();
             }

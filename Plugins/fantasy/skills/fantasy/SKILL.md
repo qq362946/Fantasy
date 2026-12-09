@@ -43,7 +43,8 @@ Fantasy 是一个 C# 分布式游戏服务器框架。本 skill 讲的是它的�
 **注册与匹配**
 - 处理器必须**直接**继承 `Message<T>` / `MessageRPC<,>` / `Peer<,>` / `PeerRPC<,,>` / `Roaming<,>` / `RoamingRPC<,,>`，中间夹一层自己的抽象基类就不会被注册。实体系统类、事件处理器必须标 `[Entity]` / `[Event]`。**实体类本身不标 `[Entity]`**，继承 `Entity` 就会被发现。
 - 一次请求的**发起方和处理方都要写进协议的 `option (NetworkProtocol)`**（如 `"Gate,Map"`），否则发起方解析不了回包，`Call` 立刻抛异常；目标 Scene 不认识协议号时消息被直接忽略，发送方 20 秒后超时。
-- Scene 认识某条协议却没有处理器时，会抛 `Found Unhandled Message` 并**断开这条连接**（内网则是断开两个 Scene 之间的连接）。加新协议时两端处理器一起写。
+- 服务器上 Scene 认识某条协议却没有处理器时，会抛 `Found Unhandled Message` 并**断开这条连接**（内网则是断开两个 Scene 之间的连接）。加新协议时两端一起写。客户端收到没人处理的推送只记同名的警告，不断开。
+- 客户端接收推送有两种方式：`[Message]` + `Message<T>` 处理器（全局，所有 Session 生效，能 `await`），和 `session.On<T>(回调)`（只在这个 Session 上，同步回调，`session.Off<T>` 注销，重连后的新 Session 要重新注册）。回调返回后消息就回收，不要保存它。
 - `SceneLifecycle`、`HttpLifecycle`、`MongoDatabaseLifecycle`、`SceneDiscoveryLifecycle`、`RoamingLifecycle` / `TerminusLifecycle`（按 roamingType）每种 Scene 只能有一个；不带参数的 `[Collectible]` 也算进每种 Scene。
 
 **异步与线程**
@@ -79,15 +80,16 @@ Fantasy 是一个 C# 分布式游戏服务器框架。本 skill 讲的是它的�
 |----------|----|
 | 安装、建项目、源码引用框架 | `install-package.md`、`install-source.md` |
 | 服务器入口、初始化类的名字、多个程序集 | `startup-server.md` |
-| .NET 客户端（控制台 / WPF / WinForms） | `startup-dotnet-client.md`、`session.md` |
-| Unity 客户端 | `startup-unity.md`、`session.md` |
+| .NET 客户端（控制台 / WPF / WinForms） | `startup-dotnet-client.md`、`session.md`、`client-message.md` |
+| Unity 客户端 | `startup-unity.md`、`session.md`、`client-message.md` |
 | `Fantasy.jsonc` 字段、多机多进程、环境变量 | `configuration.md` |
 | 命令行参数、部署、优雅关闭、SIGTERM | `command-line.md` |
 | Scene 线程模型、`SceneLifecycle`、Scene 上的调度器 | `scene-lifecycle.md` |
 | 写 `.proto`：接口、字段类型、枚举、RoamingType | `protocol.md` |
 | 导出协议、OpCode 缓存、生成代码怎么用 | `protocol-export.md` |
 | 连接、收发、心跳、断线、推送、广播 | `session.md` |
-| 写消息处理器、错误码、异常行为 | `message-handler.md` |
+| 写服务器的消息处理器、错误码、异常行为 | `message-handler.md` |
+| 客户端接收服务器推送：`Message<T>` 处理器、`session.On` / `session.Off` | `client-message.md` |
 | Scene 之间发消息、超时与断线 | `inner-messaging.md` |
 | 漫游路由、Terminus、传送、顶号重连 | `roaming.md` |
 | HTTP 接口、ASP.NET Core 控制器 | `http.md` |
@@ -120,7 +122,7 @@ Fantasy 是一个 C# 分布式游戏服务器框架。本 skill 讲的是它的�
 改完代码至少构建一次；能运行时启动服务器，用日志判断：
 
 - `Process:N Startup Complete SceneCount:M`：启动成功；HTTP Scene 要另外等到 `HTTPServer Listen`。
-- `Found Unhandled Message`：协议认识但没处理器（见第 3 节）。
+- `Found Unhandled Message`：协议认识但没处理器（见第 3 节）。服务器上会断开连接；客户端上只是警告，表示这条推送既没有处理器也没有 `session.On` 监听。
 - `... is not a registered Entity type ...`：实体类型不满足注册条件或程序集没初始化。
 - `HTTPServer 启动失败`、`Database unreachable`：这两类失败不会让进程退出，只有日志。
 - 编译报 `FANTASY001` ~ `FANTASY004`：实体序列化 / 数据库标注有问题，见 `source-generator.md`。

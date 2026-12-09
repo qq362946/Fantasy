@@ -112,6 +112,32 @@ namespace MyGame
 
 推给客户端的消息名必须以 `X2C_` 开头。处理器放在已登记的程序集里。
 
+只在某个界面打开时才关心的推送，不用写处理器类，用 `session.On<T>` 跟着界面的生命周期注册和注销：
+
+```csharp
+public sealed class MailPanel : MonoBehaviour
+{
+    public Session Session; // 登录成功后由外部赋值
+
+    private void OnEnable() => Session.On<G2C_NewMail>(OnNewMail);
+
+    // Session 已经断开时调用 Off 也是安全的；Session 释放时监听会自动清空
+    private void OnDisable() => Session.Off<G2C_NewMail>(OnNewMail);
+
+    private void OnNewMail(Session session, G2C_NewMail message)
+    {
+        // 主线程执行。同步回调，返回后 message 就回收，不要保存它
+        Debug.Log($"新邮件：{message.Title}");
+    }
+}
+```
+
+- `On` / `Off` 只能在主线程调用；泛型参数要写出来；用 lambda 时要把委托存进变量才能 `Off`。
+- 监听只对这个 Session 生效，**断线重连得到新 Session 后要重新注册**；`Message<T>` 处理器不受重连影响。
+- 同一条消息两种方式都有时，先执行处理器，`Run` 结束后再通知监听者。
+- 收到既没有处理器也没有监听的推送，只记一条 `Found Unhandled Message` 警告，不断开连接。
+- 两种方式怎么选、完整规则见 `client-message.md`。
+
 ## 6. WebGL
 
 WebGL 只能用 **WebSocket**：服务器 Gate 的 `outer.protocol` 改成 `"WebSocket"`，客户端 `Session.Connect` 用 `NetworkProtocolType.WebSocket`。页面是 https 时要用 `wss://`，一般经 Nginx 等反向代理终止 TLS，地址写完整的 `"wss://game.example.com/ws"`。

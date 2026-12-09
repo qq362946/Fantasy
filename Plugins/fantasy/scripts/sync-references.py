@@ -40,6 +40,7 @@ DOC_NAMES = {
     "03-Networking/05-InnerMessaging.md": "inner-messaging.md",
     "03-Networking/06-Roaming.md": "roaming.md",
     "03-Networking/07-Http.md": "http.md",
+    "03-Networking/08-ClientMessage.md": "client-message.md",
     "04-CoreSystems/01-Entity.md": "entity.md",
     "04-CoreSystems/02-Event.md": "event.md",
     "04-CoreSystems/03-EventAwaiter.md": "event-awaiter.md",
