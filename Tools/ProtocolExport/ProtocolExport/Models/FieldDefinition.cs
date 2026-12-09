@@ -10,6 +10,8 @@ public sealed class FieldDefinition
     /// </summary>
     public string? CustomTextLine { get; set; } = null;
 
+    public bool NeedsMemoryPackAllowSerialize { get; set; }
+
     /// <summary>
     /// 字段名称
     /// </summary>
