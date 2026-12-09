@@ -217,7 +217,12 @@ namespace Fantasy.Serialize
 
         public T Clone<T>(T t) where T : IProtoParser<T>
         {
-            return Deserialize<T>(Serialize(t));
+            return CloneMessage(t);
+        }
+
+        public static T CloneMessage<T>(T message) where T : IProtoParser<T>
+        {
+            return Serializer.DeepClone(message, ProtoParserCache<T>.Reader, ProtoParserCache<T>.Writer);
         }
     
         public object Clone(Type type, IMessage @object)

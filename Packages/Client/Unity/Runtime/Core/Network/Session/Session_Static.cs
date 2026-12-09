@@ -70,6 +70,16 @@ namespace Fantasy
             }
             
             Id = 0;
+            if (_heartbeatTimerId != 0)
+            {
+                Client.TimerScheduler?.Remove(_heartbeatTimerId);
+                _heartbeatTimerId = 0;
+            }
+            if (ProtoBufSerialize != null)
+                Fantasy.Assembly.AssemblyLifecycle.Remove(ProtoBufSerialize);
+            if (MessageDispatcher != null)
+                Fantasy.Assembly.AssemblyLifecycle.Remove(MessageDispatcher);
+
             // 还在握手就断开了：不认识握手协议的旧服务器会直接关闭连接。
             FailHandshake(new ObjectDisposedException(nameof(Session), "握手完成前连接已断开，服务器可能不支持协议版本握手。"));
             FailPendingCalls();
