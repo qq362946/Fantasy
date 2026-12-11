@@ -1,4 +1,5 @@
 using System;
+using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
@@ -122,72 +123,97 @@ namespace Fantasy.Helper
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static int Hash32(ReadOnlySpan<byte> buffer, uint seed = 0)
         {
-            int length = buffer.Length;
-            ref byte local1 = ref MemoryMarshal.GetReference(buffer);
-            uint num1;
-            if (buffer.Length >= 16)
+            const int CHUNK_SIZE = sizeof(uint) * 4;
+            const uint PRIME_1 = 0x9E3779B1U;
+            const uint PRIME_2 = 0x85EBCA77U;
+            const uint PRIME_3 = 0xC2B2AE3DU;
+            const uint PRIME_4 = 0x27D4EB2FU;
+            const uint PRIME_5 = 0x165667B1U;
+
+            var result = (uint)buffer.Length;
+            var cursor = 0;
+
+            if (buffer.Length >= CHUNK_SIZE)
             {
-                uint num2 = seed + 606290984U;
-                uint num3 = seed + 2246822519U;
-                uint num4 = seed;
-                uint num5 = seed - 2654435761U;
-                for (; length >= 16; length -= 16)
+                var v1 = unchecked(seed + PRIME_1 + PRIME_2);
+                var v2 = unchecked(seed + PRIME_2);
+                var v3 = seed;
+                var v4 = unchecked(seed - PRIME_1);
+
+                while (true)
                 {
-                    const nint elementOffset1 = 4;
-                    const nint elementOffset2 = 8;
-                    const nint elementOffset3 = 12;
-                    nint byteOffset = buffer.Length - length;
-                    ref byte local2 = ref Unsafe.AddByteOffset(ref local1, byteOffset);
-                    uint num6 = num2 + Unsafe.ReadUnaligned<uint>(ref local2) * 2246822519U;
-                    num2 = (uint)((((int)num6 << 13) | (int)(num6 >> 19)) * -1640531535);
-                    uint num7 = num3 +
-                                Unsafe.ReadUnaligned<uint>(ref Unsafe.AddByteOffset(ref local2, elementOffset1)) *
-                                2246822519U;
-                    num3 = (uint)((((int)num7 << 13) | (int)(num7 >> 19)) * -1640531535);
-                    uint num8 = num4 +
-                                Unsafe.ReadUnaligned<uint>(ref Unsafe.AddByteOffset(ref local2, elementOffset2)) *
-                                2246822519U;
-                    num4 = (uint)((((int)num8 << 13) | (int)(num8 >> 19)) * -1640531535);
-                    uint num9 = num5 +
-                                Unsafe.ReadUnaligned<uint>(ref Unsafe.AddByteOffset(ref local2, elementOffset3)) *
-                                2246822519U;
-                    num5 = (uint)((((int)num9 << 13) | (int)(num9 >> 19)) * -1640531535);
+                    v1 = Round(v1, ReadU32LittleEndian(buffer, cursor));
+                    cursor = unchecked(cursor + Unsafe.SizeOf<uint>());
+                    v2 = Round(v2, ReadU32LittleEndian(buffer, cursor));
+                    cursor = unchecked(cursor + Unsafe.SizeOf<uint>());
+                    v3 = Round(v3, ReadU32LittleEndian(buffer, cursor));
+                    cursor = unchecked(cursor + Unsafe.SizeOf<uint>());
+                    v4 = Round(v4, ReadU32LittleEndian(buffer, cursor));
+                    cursor = unchecked(cursor + Unsafe.SizeOf<uint>());
+
+                    if (unchecked(buffer.Length - cursor) < CHUNK_SIZE)
+                        break;
                 }
 
-                num1 = (uint)((((int)num2 << 1) | (int)(num2 >> 31)) + (((int)num3 << 7) | (int)(num3 >> 25)) +
-                              (((int)num4 << 12) | (int)(num4 >> 20)) + (((int)num5 << 18) | (int)(num5 >> 14)) +
-                              buffer.Length);
+                result = unchecked(result + (RotateLeft(v1, 1) + (RotateLeft(v2, 7) + (RotateLeft(v3, 12) + RotateLeft(v4, 18)))));
             }
             else
-                num1 = (uint)((int)seed + 374761393 + buffer.Length);
-
-            for (; length >= 4; length -= 4)
             {
-                nint byteOffset = buffer.Length - length;
-                uint num10 = Unsafe.ReadUnaligned<uint>(ref Unsafe.AddByteOffset(ref local1, byteOffset));
-                uint num11 = num1 + num10 * 3266489917U;
-                num1 = (uint)((((int)num11 << 17) | (int)(num11 >> 15)) * 668265263);
+                result = unchecked(result + (seed + PRIME_5));
             }
 
-            nint byteOffset1 = buffer.Length - length;
-            ref byte local3 = ref Unsafe.AddByteOffset(ref local1, byteOffset1);
-            for (int index = 0; index < length; ++index)
+            return unchecked((int)Finalize(result, buffer, cursor));
+
+            static uint Finalize(uint input, ReadOnlySpan<byte> data, int cursor)
             {
-                nint byteOffset2 = index;
-                uint num12 = Unsafe.AddByteOffset(ref local3, byteOffset2);
-                uint num13 = num1 + num12 * 374761393U;
-                num1 = (uint)((((int)num13 << 11) | (int)(num13 >> 21)) * -1640531535);
+                var len = unchecked(data.Length - cursor);
+
+                while (len >= 4)
+                {
+                    input = unchecked(input + ReadU32LittleEndian(data, cursor) * PRIME_3);
+                    cursor = unchecked(cursor + Unsafe.SizeOf<uint>());
+                    len = unchecked(len - Unsafe.SizeOf<uint>());
+                    input = unchecked(RotateLeft(input, 17) * PRIME_4);
+                }
+
+                while (len > 0)
+                {
+                    input = unchecked(input + (uint)data[cursor] * PRIME_5);
+                    cursor = unchecked(cursor + Unsafe.SizeOf<byte>());
+                    len = unchecked(len - Unsafe.SizeOf<byte>());
+                    input = unchecked(RotateLeft(input, 11) * PRIME_1);
+                }
+
+                return Avalanche(input);
             }
 
-    #if NET7_0_OR_GREATER
-            int num14 = ((int)num1 ^ (int)(num1 >> 15)) * -2048144777;
-            int num15 = (num14 ^ (num14 >>> 13)) * -1028477379;
-            return num15 ^ (num15 >>> 16);
-    #else
-                int num14 = ((int)num1 ^ (int)(num1 >> 15)) * -2048144777;
-                int num15 = (num14 ^ (int)((uint)num14 >> 13)) * -1028477379;
-                return num15 ^ (int)((uint)num15 >> 16);
-    #endif
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            static uint Round(uint acc, uint input) => unchecked(RotateLeft(acc + input * PRIME_2, 13) * PRIME_1);
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            static uint Avalanche(uint input)
+            {
+                input ^= input >> 15;
+                input = unchecked(input * PRIME_2);
+                input ^= input >> 13;
+                input = unchecked(input * PRIME_3);
+                input ^= input >> 16;
+                return input;
+            }
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            static uint ReadU32LittleEndian(ReadOnlySpan<byte> source, int start)
+            {
+                var result = Unsafe.ReadUnaligned<uint>(ref MemoryMarshal.GetReference(source.Slice(start)));
+                if (BitConverter.IsLittleEndian)
+                    return result;
+
+                return BinaryPrimitives.ReverseEndianness(result);
+            }
+
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            static uint RotateLeft(uint value, int offset) => (value << offset) | (value >> unchecked(32 - offset));
         }
 
         /// <summary>
@@ -218,93 +244,130 @@ namespace Fantasy.Helper
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static long Hash64(ReadOnlySpan<byte> buffer, ulong seed = 0)
         {
-            ref var local1 = ref MemoryMarshal.GetReference(buffer);
-            var length = buffer.Length;
-            ulong num1;
-            if (buffer.Length >= 32)
+            const int CHUNK_SIZE = sizeof(ulong) * 4;
+            const ulong PRIME_1 = 0x9E3779B185EBCA87UL;
+            const ulong PRIME_2 = 0xC2B2AE3D27D4EB4FUL;
+            const ulong PRIME_3 = 0x165667B19E3779F9UL;
+            const ulong PRIME_4 = 0x85EBCA77C2B2AE63UL;
+            const ulong PRIME_5 = 0x27D4EB2F165667C5UL;
+
+            var inputLen = (ulong)buffer.Length;
+            var cursor = 0;
+            ulong result;
+
+            if (buffer.Length >= CHUNK_SIZE)
             {
-                var num2 = seed + 6983438078262162902UL;
-                var num3 = seed + 14029467366897019727UL;
-                var num4 = seed;
-                var num5 = seed - 11400714785074694791UL;
-                for (; length >= 32; length -= 32)
+                var v1 = unchecked(seed + PRIME_1 + PRIME_2);
+                var v2 = unchecked(seed + PRIME_2);
+                var v3 = seed;
+                var v4 = unchecked(seed - PRIME_1);
+
+                while (true)
                 {
-                    ref var local2 = ref Unsafe.AddByteOffset(ref local1, (IntPtr)(buffer.Length - length));
-                    var num6 = num2 + Unsafe.ReadUnaligned<ulong>(ref local2) * 14029467366897019727UL;
-                    num2 = (ulong)((((long)num6 << 31) | (long)(num6 >> 33)) * -7046029288634856825L);
-                    var num7 = num3 +
-                               Unsafe.ReadUnaligned<ulong>(ref Unsafe.AddByteOffset(ref local2, new UIntPtr(8U))) *
-                               14029467366897019727UL;
-                    num3 = (ulong)((((long)num7 << 31) | (long)(num7 >> 33)) * -7046029288634856825L);
-                    var num8 = num4 +
-                               Unsafe.ReadUnaligned<ulong>(ref Unsafe.AddByteOffset(ref local2, new UIntPtr(16U))) *
-                               14029467366897019727UL;
-                    num4 = (ulong)((((long)num8 << 31) | (long)(num8 >> 33)) * -7046029288634856825L);
-                    var num9 = num5 +
-                               Unsafe.ReadUnaligned<ulong>(ref Unsafe.AddByteOffset(ref local2, new UIntPtr(24U))) *
-                               14029467366897019727UL;
-                    num5 = (ulong)((((long)num9 << 31) | (long)(num9 >> 33)) * -7046029288634856825L);
+                    v1 = Round(v1, ReadU64LittleEndian(buffer, cursor));
+                    cursor = unchecked(cursor + Unsafe.SizeOf<ulong>());
+                    v2 = Round(v2, ReadU64LittleEndian(buffer, cursor));
+                    cursor = unchecked(cursor + Unsafe.SizeOf<ulong>());
+                    v3 = Round(v3, ReadU64LittleEndian(buffer, cursor));
+                    cursor = unchecked(cursor + Unsafe.SizeOf<ulong>());
+                    v4 = Round(v4, ReadU64LittleEndian(buffer, cursor));
+                    cursor = unchecked(cursor + Unsafe.SizeOf<ulong>());
+
+                    if (unchecked(buffer.Length - cursor) < CHUNK_SIZE)
+                        break;
                 }
 
-                var num10 = (((long)num2 << 1) | (long)(num2 >> 63)) + (((long)num3 << 7) | (long)(num3 >> 57)) +
-                            (((long)num4 << 12) | (long)(num4 >> 52)) + (((long)num5 << 18) | (long)(num5 >> 46));
-                var num11 = num2 * 14029467366897019727UL;
-                var num12 = (((long)num11 << 31) | (long)(num11 >> 33)) * -7046029288634856825L;
-                var num13 = (num10 ^ num12) * -7046029288634856825L + -8796714831421723037L;
-                var num14 = num3 * 14029467366897019727UL;
-                var num15 = (((long)num14 << 31) | (long)(num14 >> 33)) * -7046029288634856825L;
-                var num16 = (num13 ^ num15) * -7046029288634856825L + -8796714831421723037L;
-                var num17 = num4 * 14029467366897019727UL;
-                var num18 = (((long)num17 << 31) | (long)(num17 >> 33)) * -7046029288634856825L;
-                var num19 = (num16 ^ num18) * -7046029288634856825L + -8796714831421723037L;
-                var num20 = num5 * 14029467366897019727UL;
-                var num21 = (((long)num20 << 31) | (long)(num20 >> 33)) * -7046029288634856825L;
-                num1 = (ulong)((num19 ^ num21) * -7046029288634856825L + -8796714831421723037L);
+                result = unchecked(RotateLeft(v1, 1) + RotateLeft(v2, 7) + RotateLeft(v3, 12) + RotateLeft(v4, 18));
+
+                result = MergeRound(result, v1);
+                result = MergeRound(result, v2);
+                result = MergeRound(result, v3);
+                result = MergeRound(result, v4);
             }
             else
-                num1 = seed + 2870177450012600261UL;
-
-            var num22 = num1 + (ulong)buffer.Length;
-            for (; length >= 8; length -= 8)
             {
-                var num23 = Unsafe.ReadUnaligned<ulong>(ref Unsafe.AddByteOffset(ref local1,
-                    (IntPtr)(buffer.Length - length))) * 14029467366897019727UL;
-                var num24 = (ulong)((((long)num23 << 31) | (long)(num23 >> 33)) * -7046029288634856825L);
-                var num25 = num22 ^ num24;
-                num22 = (ulong)((((long)num25 << 27) | (long)(num25 >> 37)) * -7046029288634856825L +
-                                -8796714831421723037L);
+                result = unchecked(seed + PRIME_5);
             }
 
-            if (length >= 4)
+            result = unchecked(result + inputLen);
+
+            return unchecked((long)Finalize(result, buffer, cursor));
+
+            static ulong Finalize(ulong input, ReadOnlySpan<byte> data, int cursor)
             {
-                ulong num26 =
-                    Unsafe.ReadUnaligned<uint>(ref Unsafe.AddByteOffset(ref local1, (IntPtr)(buffer.Length - length)));
-                var num27 = num22 ^ (num26 * 11400714785074694791UL);
-                num22 = (ulong)((((long)num27 << 23) | (long)(num27 >> 41)) * -4417276706812531889L +
-                                1609587929392839161L);
-                length -= 4;
+                var len = unchecked(data.Length - cursor);
+
+                while (len >= 8)
+                {
+                    input ^= Round(0UL, ReadU64LittleEndian(data, cursor));
+                    cursor = unchecked(cursor + Unsafe.SizeOf<ulong>());
+                    len = unchecked(len - Unsafe.SizeOf<ulong>());
+                    input = unchecked(RotateLeft(input, 27) * PRIME_1 + PRIME_4);
+                }
+
+                if (len >= 4)
+                {
+                    input ^= unchecked((ulong)ReadU32LittleEndian(data, cursor) * PRIME_1);
+                    cursor = unchecked(cursor + Unsafe.SizeOf<uint>());
+                    len = unchecked(len - Unsafe.SizeOf<uint>());
+                    input = unchecked(RotateLeft(input, 23) * PRIME_2 + PRIME_3);
+                }
+
+                while (len > 0)
+                {
+                    input ^= unchecked((ulong)data[cursor] * PRIME_5);
+                    cursor = unchecked(cursor + Unsafe.SizeOf<byte>());
+                    len = unchecked(len - Unsafe.SizeOf<byte>());
+                    input = unchecked(RotateLeft(input, 11) * PRIME_1);
+                }
+
+                return Avalanche(input);
             }
 
-            for (var byteOffset = 0; byteOffset < length; ++byteOffset)
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            static ulong Round(ulong acc, ulong input) => unchecked(RotateLeft(acc + input * PRIME_2, 31) * PRIME_1);
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            static ulong MergeRound(ulong acc, ulong val)
             {
-                ulong num28 =
-                    Unsafe.AddByteOffset(ref Unsafe.AddByteOffset(ref local1, (IntPtr)(buffer.Length - length)),
-                        (IntPtr)byteOffset);
-                var num29 = num22 ^ (num28 * 2870177450012600261UL);
-                num22 = (ulong)((((long)num29 << 11) | (long)(num29 >> 53)) * -7046029288634856825L);
+                acc ^= Round(0UL, val);
+                return unchecked(acc * PRIME_1 + PRIME_4);
             }
 
-    #if NET7_0_OR_GREATER
-            var num30 = (long)num22;
-            var num31 = (num30 ^ (num30 >>> 33)) * -4417276706812531889L;
-            var num32 = (num31 ^ (num31 >>> 29)) * 1609587929392839161L;
-            return num32 ^ (num32 >>> 32);
-    #else
-                var num30 = (long)num22;
-                var num31 = (num30 ^ (long)((ulong)num30 >> 33)) * -4417276706812531889L;
-                var num32 = (num31 ^ (long)((ulong)num31 >> 29)) * 1609587929392839161L;
-                return num32 ^ (long)((ulong)num32 >> 32);
-    #endif
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            static ulong Avalanche(ulong input)
+            {
+                input ^= input >> 33;
+                input = unchecked(input * PRIME_2);
+                input ^= input >> 29;
+                input = unchecked(input * PRIME_3);
+                input ^= input >> 32;
+                return input;
+            }
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            static ulong ReadU64LittleEndian(ReadOnlySpan<byte> source, int start)
+            {
+                var result = Unsafe.ReadUnaligned<ulong>(ref MemoryMarshal.GetReference(source.Slice(start)));
+                if (BitConverter.IsLittleEndian)
+                    return result;
+
+                return BinaryPrimitives.ReverseEndianness(result);
+            }
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            static uint ReadU32LittleEndian(ReadOnlySpan<byte> source, int start)
+            {
+                var result = Unsafe.ReadUnaligned<uint>(ref MemoryMarshal.GetReference(source.Slice(start)));
+                if (BitConverter.IsLittleEndian)
+                    return result;
+
+                return BinaryPrimitives.ReverseEndianness(result);
+            }
+
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            static ulong RotateLeft(ulong value, int offset) => (value << offset) | (value >> unchecked(64 - offset));
         }
     }
 }
