@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -78,6 +79,41 @@ public static class Dialogs
         };
 
         return Ask(owner, $"关于 {App.ProductName}", body, "确定");
+    }
+
+    /// <summary>
+    /// 从列表里选一项，双击等同于主按钮。remove 在用户把某项移出列表时调用。
+    /// </summary>
+    public static async Task<string?> Choose(Window owner, string title, IEnumerable<string> items, Action<string> remove)
+    {
+        var source = new ObservableCollection<string>(items);
+        var list = new ListBox { ItemsSource = source, SelectedIndex = 0, MaxHeight = 320 };
+        list.AttachedToVisualTree += (_, _) => list.Focus();
+
+        var picked = false;
+        list.DoubleTapped += (_, _) =>
+        {
+            if (list.SelectedItem != null)
+            {
+                picked = true;
+                (TopLevel.GetTopLevel(list) as Window)?.Close();
+            }
+        };
+
+        var removeButton = new Button { Content = "从列表移除", HorizontalAlignment = HorizontalAlignment.Left };
+        removeButton.Click += (_, _) =>
+        {
+            if (list.SelectedItem is string item)
+            {
+                source.Remove(item);
+                remove(item);
+                list.SelectedIndex = 0;
+                list.Focus();
+            }
+        };
+
+        var body = new StackPanel { Spacing = 8, Children = { list, removeButton } };
+        return await Ask(owner, title, body, "打开", "取消") == 0 || picked ? list.SelectedItem as string : null;
     }
 
     public static async Task<string?> Prompt(Window owner, string title, string text)

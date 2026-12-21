@@ -139,11 +139,12 @@ public sealed class WorkspaceSettings
 }
 
 /// <summary>
-/// 本机状态：上次打开的工作区和标签页，保存在用户目录下。
+/// 本机状态：用过的工作区、上次打开的工作区和标签页，保存在用户目录下。
 /// </summary>
 public sealed class LocalState
 {
     public string Workspace { get; set; } = string.Empty;
+    public List<string> Recent { get; set; } = [];
     public List<string> OpenFiles { get; set; } = [];
     public string ActiveFile { get; set; } = string.Empty;
 }

@@ -101,21 +101,56 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public async Task InitializeAsync()
     {
-        LocalState? state = null;
+        var state = ReadLocalState();
+        var recent = RecentWorkspaces(state);
+        // 只有一个工作区就直接打开，多个才让用户选；取消则不打开任何工作区。
+        var path = recent.Count > 1 ? await Dialogs.Choose(_owner, "选择协议工作区", recent, ForgetWorkspace) : recent.FirstOrDefault();
+        if (path != null)
+        {
+            await LoadWorkspace(path, path == state?.Workspace ? state : null);
+        }
+    }
+
+    private static LocalState? ReadLocalState()
+    {
         try
         {
-            state = Read<LocalState>(LocalStatePath);
+            return Read<LocalState>(LocalStatePath);
         }
         catch (JsonException)
         {
             // 本机状态损坏就当没有，下次关闭时会重写。
-        }
-
-        if (state != null && Directory.Exists(state.Workspace))
-        {
-            await LoadWorkspace(state.Workspace, state);
+            return null;
         }
     }
+
+    /// <summary>
+    /// 只是不再记住这个工作区，不动磁盘上的目录。立即写盘，否则保存时的合并会把它加回来。
+    /// </summary>
+    private static void ForgetWorkspace(string path)
+    {
+        var state = ReadLocalState();
+        if (state == null)
+        {
+            return;
+        }
+
+        state.Recent = RecentWorkspaces(state).Where(item => item != path).ToList();
+        if (state.Workspace == path)
+        {
+            state.Workspace = string.Empty;
+            state.OpenFiles = [];
+            state.ActiveFile = string.Empty;
+        }
+
+        Write(LocalStatePath, state);
+    }
+
+    /// <summary>
+    /// 用过且目录还在的工作区，上次打开的排最前。
+    /// </summary>
+    private static List<string> RecentWorkspaces(LocalState? state) =>
+        (state?.Recent ?? []).Prepend(state?.Workspace ?? string.Empty).Where(Directory.Exists).Distinct().ToList();
 
     [RelayCommand]
     private async Task OpenWorkspace()
@@ -201,6 +236,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private void SaveLocalState() => Write(LocalStatePath, new LocalState
     {
         Workspace = Workspace,
+        // 重新读一次再合并：另一个实例可能刚写过，不能把它的工作区丢掉。
+        Recent = RecentWorkspaces(ReadLocalState()).Prepend(Workspace).Where(Directory.Exists).Distinct().ToList(),
         OpenFiles = Tabs.Select(tab => tab.Path).ToList(),
         ActiveFile = ActiveTab?.Path ?? string.Empty
     });
