@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Net;
 using System.Net.Sockets;
 using Fantasy.Exceptions;
+using Fantasy.Helper;
 using Fantasy.Stream;
 // ReSharper disable InconsistentNaming
 // ReSharper disable CheckNamespace
@@ -61,7 +62,7 @@ internal sealed class TCPServerNetworkChannel : INetworkChannel
         Context = network.Context;
             
         _onReceiveCompleted = OnReceiveCompleted;
-        _onSendCompleted = OnSendCompleted;
+        _onSendCompleted = StartSend;
         _onDisconnected = Dispose;
 
         _sendArgs.Completed += OnCompleted;
@@ -73,17 +74,17 @@ internal sealed class TCPServerNetworkChannel : INetworkChannel
         {
             case NetworkTarget.Outer:
             {
-                _parser = new OuterPacketParser(Scene);
+                _parser = new OuterPacketParser();
                 break;
             }
             case NetworkTarget.Inner:
             {
-                _parser = new InnerPacketParser(Scene);
+                _parser = new InnerPacketParser();
                 break;
             }
         }
 
-        _session = new Session(this, network.MessageScheduler, network.NetworkTarget);
+        _session = new Session(this, network.MessageScheduler, networkTarget);
     }
     
     public void Dispose()
@@ -239,106 +240,19 @@ internal sealed class TCPServerNetworkChannel : INetworkChannel
         }
     }
 
-    public void Send<T>(T message, UInt128 peerId, uint rpcId) where T : IMessage
-    {
-        if (IsDisposed)
-        {
-            if (message.AutoReturn)
-            {
-                message.Dispose();
-            }
-            return;
-        }
-
-        _sendQueue.Enqueue(_parser.Pack(ref rpcId, ref peerId, typeof(T), message));
-
-        if (!_isSending)
-        {
-            StartSend();
-        }
-    }
-
-    public void Send(IMessage message, Type messageType, UInt128 peerId, uint rpcId = 0)
-    {
-        if (IsDisposed)
-        {
-            if (message.AutoReturn)
-            {
-                message.Dispose();
-            }
-            return;
-        }
-
-        _sendQueue.Enqueue(_parser.Pack(ref rpcId, ref peerId, messageType, message));
-
-        if (!_isSending)
-        {
-            StartSend();
-        }
-    }
-
     private void StartSend()
     {
-        _isSending = true;
+        if (IsDisposed)
+        {
+            // 连接关闭时正在发送的包等完成回调到达后再归还。
+            _sendingPackStream?.Return();
+            _sendingPackStream = null;
+            return;
+        }
 
-        while (!_cancellationTokenSource.IsCancellationRequested && _sendQueue.TryDequeue(out var packStream))
-        {
-            _sendingPackStream = packStream;
-            _sendArgs.SetBuffer(packStream.GetBuffer(), 0, (int)packStream.Position);
-            
-            if (_socket.SendAsync(_sendArgs))
-            {
-                return;
-            }
-            
-            if (!OnSend(_sendArgs))
-            {
-                return;
-            }
-        }
-        
-        _isSending = false;
+        _isSending = SocketHelper.FlushSendQueue(_socket, _sendArgs, _sendQueue, ref _sendingPackStream, this);
     }
-    
-    private bool OnSend(SocketAsyncEventArgs asyncEventArgs)
-    {
-        for (var i = 0; i < 10000; i++)
-        {
-            var sent = asyncEventArgs.BytesTransferred;
-            var total = asyncEventArgs.Count;
-            
-            if (IsDisposed || asyncEventArgs.SocketError != SocketError.Success || sent == 0)
-            {
-                _sendingPackStream.Return();
-                _sendingPackStream = null;
-                Dispose();
-                return false;
-            }
-            
-            if (sent >= total)
-            {
-                _sendingPackStream.Return();
-                _sendingPackStream = null;
-                return true;
-            }
-            
-            var newOffset = asyncEventArgs.Offset + sent;
-            var remaining = total - sent;
-                
-            asyncEventArgs.SetBuffer(newOffset, remaining);
-                
-            if (_socket.SendAsync(asyncEventArgs))
-            {
-                return false; 
-            }
-        }
-        
-        _sendingPackStream.Return();
-        _sendingPackStream = null;
-        Dispose();
-        return false;
-    }
-    
+
     #endregion
 
     #region Scene线程（由网络线程投递过来执行）
@@ -358,14 +272,6 @@ internal sealed class TCPServerNetworkChannel : INetworkChannel
         if (Receive(_receiveArgs))
         {
             StartReceive();
-        }
-    }
-
-    private void OnSendCompleted()
-    {
-        if (OnSend(_sendArgs))
-        {
-            StartSend();
         }
     }
 

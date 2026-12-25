@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
         <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
@@ -58,6 +58,7 @@
         <PackageReference Include="System.CommandLine" Version="3.0.0" />
     </ItemGroup>
     <ItemGroup>
+        <InternalsVisibleTo Include="Fantasy-Next.Server.Tests" />
         <Folder Include="Network\Protocol\KCP\Base\" />
     </ItemGroup>
 </Project>

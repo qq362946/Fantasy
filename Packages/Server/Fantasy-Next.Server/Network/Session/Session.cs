@@ -1,4 +1,5 @@
 using Fantasy.Entitas;
+using Fantasy.Collections;
 using System.Buffers.Binary;
 using System.Net;
 using Fantasy.Helper;
@@ -12,6 +13,7 @@ public sealed class Session : IComponentHost
 {
     private ComponentRoot _componentRoot;
 
+    private readonly NetworkTarget _networkTarget;
     private INetworkChannel _channel;
     private INetworkMessageScheduler _messageScheduler;
     
@@ -64,6 +66,7 @@ public sealed class Session : IComponentHost
         Scene = channel.Scene;
         PeerId = Scene.PeerIdFactory.Create();
         _channel = channel;
+        _networkTarget = networkTarget;
         _messageScheduler = messageScheduler;
         LastReceiveTime = TimeHelper.Now;
         RemoteEndPoint = (IPEndPoint)channel.RemoteEndPoint;
@@ -125,6 +128,104 @@ public sealed class Session : IComponentHost
     }
 
     /// <summary>
+    /// 在所属 Scene 线程向同一 Scene 的外网会话广播。按会话去重，跳过已断开的连接。
+    /// 单个连接同步发送抛错时记录异常并继续。返回成功提交的连接数，不等待回执。
+    /// AutoReturn 消息在整个调用结束时归还一次。
+    /// </summary>
+    public static int Broadcast(IEnumerable<Session> sessions, IMessage message)
+        => Broadcast(sessions, message, null);
+
+    /// <summary>
+    /// 单个连接同步发送抛错时，在当前线程调用 onError 并继续广播。传 null 时由框架记录。
+    /// 失败的连接不重试、不计入返回值。参数校验、枚举和编码异常仍向调用方抛出。
+    /// </summary>
+    public static int Broadcast(IEnumerable<Session> sessions, IMessage message, Action<Session, Exception> onError)
+    {
+        var packet = new BroadcastPacket(message, ProtocolScope.Outer);
+        try
+        {
+            if (sessions is not IReadOnlyList<Session> { Count: 1 } list)
+            {
+                return BroadcastMany(sessions, ref packet, onError);
+            }
+
+            var target = list[0];
+            if (target is not { IsDisposed: false })
+            {
+                return 0;
+            }
+            target.CheckBroadcastTarget(target.Scene, nameof(sessions));
+            return target.TrySendBroadcast(packet.EncodeSingle(target.Scene), onError) ? 1 : 0;
+        }
+        finally
+        {
+            packet.Dispose();
+        }
+    }
+
+    private static int BroadcastMany(IEnumerable<Session> sessions, ref BroadcastPacket packet,
+        Action<Session, Exception> onError)
+    {
+        using var lease = HashSetPool<Session>.Rent(out var seen);
+        Scene scene = null;
+        var submitted = 0;
+        foreach (var session in sessions)
+        {
+            if (session is not { IsDisposed: false } || !seen.Add(session))
+            {
+                continue;
+            }
+
+            scene ??= session.Scene;
+            session.CheckBroadcastTarget(scene, nameof(sessions));
+            if (session.TrySendBroadcast(packet.GetPacket(scene).Retain(), onError))
+            {
+                submitted++;
+            }
+        }
+        return submitted;
+    }
+
+    private bool TrySendBroadcast(NetworkPackStream packet, Action<Session, Exception> onError)
+    {
+        // 同步发送失败时通道可能已经关闭并清空了 PeerId。
+        var peerId = PeerId;
+        try
+        {
+            // 通道已接管这个引用，即使抛错也不能在这里重复归还。
+            Send(packet);
+            return true;
+        }
+        catch (Exception error)
+        {
+            if (onError == null)
+            {
+                Log.Error($"Session.Broadcast failed. PeerId:{peerId} {error}");
+            }
+            else
+            {
+                try
+                {
+                    onError(this, error);
+                }
+                catch (Exception callbackError)
+                {
+                    Log.Error($"Session.Broadcast onError failed. PeerId:{peerId} Send:{error} Callback:{callbackError}");
+                }
+            }
+            return false;
+        }
+    }
+
+    private void CheckBroadcastTarget(Scene scene, string paramName)
+    {
+        if (Scene != scene || _networkTarget != NetworkTarget.Outer)
+        {
+            throw new ArgumentException("Broadcast requires outer sessions on the same Scene.", paramName);
+        }
+    }
+
+    /// <summary>
     /// 发送一个消息
     /// </summary>
     /// <param name="message">消息的实例</param>
@@ -144,21 +245,11 @@ public sealed class Session : IComponentHost
     /// <typeparam name="T"></typeparam>
     public void Send<T>(T message, UInt128 peerId, uint rpcId = 0) where T : IMessage
     {
-        if (IsDisposed)
-        {
-            if (message.AutoReturn)
-            {
-                message.Dispose();
-            }
-
-            return;
-        }
-
-        _channel.Send(message, peerId, rpcId);
+        Send((IMessage)message, typeof(T), peerId, rpcId);
     }
-    
+
     /// <summary>
-    /// 发送一个已经打好的包；流的所有权交给通道。
+    /// 发送一个已经打好的包；将一个引用交给通道，发送完成或丢弃时归还。
     /// </summary>
     internal void Send(NetworkPackStream packStream)
     {
@@ -173,7 +264,12 @@ public sealed class Session : IComponentHost
 
     public void Send(IPeerMessage message, Type messageType, UInt128 peerId, uint rpcId = 0)
     {
-        if (IsDisposed)
+        Send((IMessage)message, messageType, peerId, rpcId);
+    }
+
+    internal void Send(IMessage message, Type messageType, UInt128 peerId, uint rpcId)
+    {
+        if (IsDisposed || _channel.IsDisposed)
         {
             if (message.AutoReturn)
             {
@@ -183,6 +279,6 @@ public sealed class Session : IComponentHost
             return;
         }
 
-        _channel.Send(message, messageType, peerId, rpcId);
+        Send(Packet.Pack(Scene, _networkTarget, messageType, message, rpcId, peerId));
     }
 }

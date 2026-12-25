@@ -60,7 +60,9 @@ public sealed class C2G_LoginRequestHandler : MessageRPC<C2G_LoginRequest, G2C_L
 }
 ```
 
-同一个消息对象要发给多个 Session（广播）时，用 `Create(false)` 关掉自动归还，发完自己 `Dispose()`：
+同一份通知发给本 Scene 的多个外网 Session 时，可以用 `Session.Broadcast(sessions, G2C_Kick.Create())`。框架只编码一次，调用结束后按 `AutoReturn` 归还消息。详见[服务端广播](09-Broadcast.md)。
+
+如果要自己循环调用 `Send`，用 `Create(false)` 关掉自动归还，发完自己 `Dispose()`。这种写法每次发送都会编码：
 
 ```csharp
 var message = G2C_Kick.Create(false);

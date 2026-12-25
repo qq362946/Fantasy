@@ -11,7 +11,6 @@ namespace Fantasy.Network;
 internal sealed class LocalPeerChannel : INetworkChannel
 {
     private Session _session;
-    private InnerPacketParser _parser;
     private readonly LocalPeerNetwork _source;
     private readonly SynchronizationContext _sourceContext;
 
@@ -52,7 +51,6 @@ internal sealed class LocalPeerChannel : INetworkChannel
             return;
         }
 
-        _parser = new InnerPacketParser(Scene);
         _session = new Session(this, new InnerMessageScheduler(Scene, Scene.MessageDispatcher, Scene.PeerMessenger), NetworkTarget.Inner);
     }
 
@@ -80,36 +78,6 @@ internal sealed class LocalPeerChannel : INetworkChannel
         Reply(packStream);
     }
 
-    public void Send<T>(T message, UInt128 peerId, uint rpcId) where T : IMessage
-    {
-        if (IsDisposed)
-        {
-            if (message.AutoReturn)
-            {
-                message.Dispose();
-            }
-
-            return;
-        }
-
-        Reply(_parser.Pack(ref rpcId, ref peerId, typeof(T), message));
-    }
-
-    public void Send(IMessage message, Type messageType, UInt128 peerId, uint rpcId = 0)
-    {
-        if (IsDisposed)
-        {
-            if (message.AutoReturn)
-            {
-                message.Dispose();
-            }
-
-            return;
-        }
-
-        Reply(_parser.Pack(ref rpcId, ref peerId, messageType, message));
-    }
-
     private void Reply(NetworkPackStream packStream)
     {
         packStream.ToUnpacked();
@@ -125,7 +93,6 @@ internal sealed class LocalPeerChannel : INetworkChannel
 
         IsDisposed = true;
         Scene.RemoveLocalChannel(this);
-        _parser?.Dispose();
         // Session.Dispose 会回调这里，IsDisposed 已经挡住了重入。
         _session?.Dispose();
         _session = null;

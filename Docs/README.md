@@ -124,6 +124,9 @@
   - 两种方式同时存在时的顺序，线程，断线重连后重新注册
   - 没有人处理的消息只记警告，常见问题
 
+- [09-Broadcast.md](03-Networking/09-Broadcast.md) - 服务端广播与单向投递
+  - Session 广播、Peer 通知、按 Gate 分组的漫游推送、绑定原连接和逐人校验
+
 ---
 
 ### 🧩 [04-CoreSystems](04-CoreSystems/) - 核心系统

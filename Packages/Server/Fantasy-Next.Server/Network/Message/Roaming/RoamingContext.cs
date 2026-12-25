@@ -72,6 +72,12 @@ public sealed class RoamingContext : IEntity
         return _routes.TryGetValue(roamingType, out var route) && route.IsLive;
     }
 
+    internal bool MatchesBroadcast(int roamingType, UInt128 source, UInt128 terminus)
+    {
+        return _routes.TryGetValue(roamingType, out var route) && route.IsLive &&
+               route.ScenePeerId == source && route.ControlPeerId == terminus;
+    }
+
     /// <summary>
     /// 打开路由，并把一个实体作为参数带给目标端：实体连同它下面跟随序列化的组件被复制一份发过去，
     /// 目标端在 <see cref="TerminusLifecycle.OnCreate"/> / <see cref="TerminusLifecycle.OnTakeover"/> 里用

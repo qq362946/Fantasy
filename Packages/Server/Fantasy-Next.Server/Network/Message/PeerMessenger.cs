@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using Fantasy.Collections;
 using Fantasy.Exceptions;
 using Fantasy.IdFactory;
+using Fantasy.Network.Message;
 using Fantasy.Stream;
 using Fantasy.Tasks;
 
@@ -99,22 +100,74 @@ public sealed class PeerMessenger(Scene scene)
         return callback;
     }
 
-    #region Roaming
+    /// <summary>
+    /// 单向投递一条内网通知，不登记回调，也不等待目标回执。
+    /// </summary>
+    public void Post(UInt128 peerId, IPeerMessage message)
+    {
+        Post(peerId, message, message.GetType(), checkPeer: true);
+    }
 
     /// <summary>
-    /// 发送一条不需要回执的消息。
+    /// 将同一条内网通知投递到多个地址。只序列化一次，按地址去重，返回提交数，不等待回执。
     /// </summary>
-    internal void Post<T>(UInt128 peerId, T message) where T : IPeerMessage
+    public int Broadcast(IEnumerable<UInt128> peerIds, IPeerMessage message)
     {
-        scene.GetPeerSession(ref peerId).Send(message, peerId, 0);
+        using var packet = new BroadcastPacket(message, ProtocolScope.Inner);
+        if (peerIds is IReadOnlyList<UInt128> { Count: 1 } list)
+        {
+            var id = list[0];
+            ArgumentOutOfRangeException.ThrowIfZero(id);
+            var session = scene.GetPeerSession(ref id);
+            session.Send(packet.EncodeSingle(scene, id));
+            return 1;
+        }
+
+        using var lease = HashSetPool<UInt128>.Rent(out var seen);
+        foreach (var id in peerIds)
+        {
+            ArgumentOutOfRangeException.ThrowIfZero(id);
+            if (!seen.Add(id))
+            {
+                continue;
+            }
+
+            var peerId = id;
+            var session = scene.GetPeerSession(ref peerId);
+            var copy = Packet.Copy(packet.GetPacket(scene).SendBuffer.AsSpan());
+            RoamingPacket.SetPeerId(copy, peerId);
+            session.Send(copy);
+        }
+        return seen.Count;
     }
+
+    #region Roaming
 
     /// <summary>
     /// 发送一条不需要回执的消息；序列化方式由消息的 OpCode 决定。
     /// </summary>
-    internal void Post(UInt128 peerId, IMessage message, Type messageType)
+    internal void Post(UInt128 peerId, IMessage message, Type messageType, bool checkPeer = false)
     {
-        scene.GetPeerSession(ref peerId).Send(message, messageType, peerId, 0);
+        PeerSession session;
+        try
+        {
+            // Terminus.SendToClient 经内网投递 Outer 消息，保留原来的协议类型。
+            if (checkPeer)
+            {
+                ArgumentOutOfRangeException.ThrowIfZero(peerId);
+                Packet.CheckNotification(message.OpCode(), ProtocolScope.Inner);
+            }
+            session = scene.GetPeerSession(ref peerId);
+        }
+        catch
+        {
+            if (message.AutoReturn)
+            {
+                message.Dispose();
+            }
+            throw;
+        }
+        session.Send(message, messageType, peerId, 0);
     }
 
     /// <summary>
