@@ -31,13 +31,17 @@ public sealed class InnerMessageScheduler(Scene scene, MessageDispatcher dispatc
 
         switch (opCodeId.Protocol)
         {
+            case OpCodeType.RoamingBroadcast when packStream.ProtocolCode == FrameworkOpCode.RoamingBroadcast:
+                scene.RoamingScheduler.ForwardBroadcast(packStream);
+                return;
             case OpCodeType.PeerMessage:
             case OpCodeType.PeerRequest:
             case OpCodeType.PeerRoamingMessage:
             case OpCodeType.PeerRoamingRequest:
             {
-                // 漫游单向消息不回执，找不到目标时直接丢弃。
-                if (!DispatchToEntity(session, packStream) && opCodeId.Protocol != OpCodeType.PeerRoamingMessage)
+                // Post 和 Broadcast 使用 rpcId 0，目标不存在时也不回执。
+                if (!DispatchToEntity(session, packStream) && opCodeId.Protocol != OpCodeType.PeerRoamingMessage &&
+                    (opCodeId.Protocol != OpCodeType.PeerMessage || packStream.RpcId != 0))
                 {
                     dispatcher.SendFailPeerResponse(session, packStream.ProtocolCode,
                         FrameworkErrorCode.ErrNotFoundPeer, packStream.RpcId);

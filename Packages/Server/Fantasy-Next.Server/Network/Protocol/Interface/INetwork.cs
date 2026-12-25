@@ -30,9 +30,8 @@ internal interface INetworkChannel : INetwork
     /// 最后一次从这个连接读到数据的时间；连接已经释放时为 0。
     /// </summary>
     long LastReceiveTime { get; }
+    /// <summary>调用时接管一个引用。发送完成、丢弃或同步抛错时由通道负责归还一次。</summary>
     void Send(NetworkPackStream packStream);
-    void Send<T>(T message, UInt128 peerId, uint rpcId) where T : IMessage;
-    void Send(IMessage message, Type messageType, UInt128 peerId, uint rpcId = 0);
 }
 
 /// <summary>
@@ -41,8 +40,6 @@ internal interface INetworkChannel : INetwork
 internal interface IPeerNetwork : IDisposable
 {
     void Send(NetworkPackStream packStream);
-    void Send<T>(T message, UInt128 peerId, uint rpcId) where T : IPeerMessage;
-    void Send(IMessage message, Type messageType, UInt128 peerId, uint rpcId);
 }
 
 

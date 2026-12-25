@@ -6,7 +6,8 @@ namespace Fantasy.Stream;
 /// <remarks>
 /// 每个线程最多缓存 1024 个空闲流；新流的初始容量为 512 字节，写入时按需扩容。
 /// 归还时清空有效数据，保留缓冲区容量供下次复用；消息长度限制由协议层检查。
-/// 同一个流不能并发使用，归还后不得继续访问；Clear 只清理当前线程的缓存。
+/// 只有编码完成后才可共享只读发送数据。每个持有者归还一次，最后一次归还时回池。
+/// 归还后不得继续访问；Clear 只清理当前线程的缓存。
 /// </remarks>
 public static class NetworkBufferPool
 {
@@ -32,17 +33,18 @@ public static class NetworkBufferPool
             : new NetworkPackStream(source, InitialCapacity);
 
         instance.Source = source;
+        instance.BeginRent();
         instance.IsRented = true;
-        instance.Seek(seekOffset, SeekOrigin.Begin);
+        instance.Position = seekOffset;
         return instance;
     }
 
     /// <summary>
-    /// 清空有效数据并归还到当前线程的栈，缓存已满时释放流。
+    /// 释放一个引用。最后一个使用者清空有效数据并归还到当前线程的栈，缓存已满时释放流。
     /// </summary>
     public static void Return(NetworkPackStream item)
     {
-        if (item == null || !item.IsRented)
+        if (item == null || !item.IsRented || !item.Release())
         {
             return;
         }

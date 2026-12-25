@@ -27,6 +27,24 @@ namespace Fantasy.Stream
         public UInt128 PeerId { get; private set; }
         
         public bool IsRented { get; set; }
+
+        // 租借方持有一个引用。仅允许仍持有引用的调用方在交给下一个消费者前增加计数。
+        private int _references;
+        internal int References => Volatile.Read(ref _references);
+        internal void BeginRent() => _references = 1;
+        internal bool Release() => Interlocked.Decrement(ref _references) == 0;
+
+        internal NetworkPackStream Retain()
+        {
+            Interlocked.Increment(ref _references);
+            return this;
+        }
+
+        // 已打包的流发送 [0, Position)。Gate 只转发接收包内剩余的外网帧，跳过内网头和路由表。
+        // 交给通道后流只读，部分发送的进度保存在各自通道中。
+        internal ArraySegment<byte> SendBuffer => Source == NetworkStreamSource.UnPack
+            ? new ArraySegment<byte>(GetBuffer(), (int)Position, (int)(Length - Position))
+            : new ArraySegment<byte>(GetBuffer(), 0, (int)Position);
         
         public OpCodeIdStruct OpCodeIdStruct { get; private set; }
 

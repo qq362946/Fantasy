@@ -46,7 +46,7 @@ internal sealed class WebSocketServerNetworkChannel : INetworkChannel
         RemoteEndPoint = remoteEndPoint;
         Network = network;
         _webSocket = webSocket;
-        _parser = new OuterPacketParser(scene);
+        _parser = new OuterPacketParser();
         _session = new Session(this, network.MessageScheduler, NetworkTarget.Outer);
     }
 
@@ -206,26 +206,6 @@ internal sealed class WebSocketServerNetworkChannel : INetworkChannel
         }
     }
 
-    public void Send<T>(T message, UInt128 peerId, uint rpcId) where T : IMessage
-    {
-        Send(message, typeof(T), peerId, rpcId);
-    }
-
-    public void Send(IMessage message, Type messageType, UInt128 peerId, uint rpcId = 0)
-    {
-        if (IsDisposed)
-        {
-            if (message.AutoReturn)
-            {
-                message.Dispose();
-            }
-
-            return;
-        }
-
-        Send(_parser.Pack(ref rpcId, ref peerId, messageType, message));
-    }
-
     /// <summary>
     /// 发送循环：同一时间只有一个，按顺序把队列里的包逐个发出去，队列空了就退出。
     /// </summary>
@@ -241,7 +221,7 @@ internal sealed class WebSocketServerNetworkChannel : INetworkChannel
                 try
                 {
                     await webSocket.SendAsync(
-                        packStream.GetBuffer().AsMemory(0, (int)packStream.Position),
+                        packStream.SendBuffer.AsMemory(),
                         WebSocketMessageType.Binary,
                         true,
                         CancellationToken.None);

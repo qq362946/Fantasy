@@ -1,4 +1,5 @@
 using Fantasy.Discovery;
+using Fantasy.Network.Message;
 using Fantasy.Stream;
 
 namespace Fantasy.Network;
@@ -105,32 +106,12 @@ internal sealed class PeerSession
 
     public void Send<T>(T message, uint rpcId = 0) where T : IPeerMessage
     {
-        if (CannotSend)
-        {
-            if (message.AutoReturn)
-            {
-                message.Dispose();
-            }
-
-            return;
-        }
-        
-        _network.Send(message, 0, rpcId);
+        Send(message, typeof(T), 0, rpcId);
     }
 
     public void Send<T>(T message, UInt128 peerId, uint rpcId = 0) where T : IPeerMessage
     {
-        if (CannotSend)
-        {
-            if (message.AutoReturn)
-            {
-                message.Dispose();
-            }
-
-            return;
-        }
-
-        _network.Send(message, peerId, rpcId);
+        Send(message, typeof(T), peerId, rpcId);
     }
 
     public void Send(IMessage message, Type messageType, UInt128 peerId, uint rpcId = 0)
@@ -145,6 +126,6 @@ internal sealed class PeerSession
             return;
         }
 
-        _network.Send(message, messageType, peerId, rpcId);
+        Send(Packet.Pack(_scene, NetworkTarget.Inner, messageType, message, rpcId, peerId));
     }
 }

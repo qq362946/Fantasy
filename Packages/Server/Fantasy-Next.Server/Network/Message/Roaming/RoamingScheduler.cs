@@ -30,7 +30,7 @@ public enum RoamingRouteBrokenReason
 /// <summary>
 /// 管理当前 Scene 上的全部 <see cref="RoamingContext"/>，按 roamingId 索引。
 /// </summary>
-public sealed class RoamingScheduler(Scene scene) : IAssemblyLifecycle
+public sealed partial class RoamingScheduler(Scene scene) : IAssemblyLifecycle
 {
     private sealed class NoLifecycle : RoamingLifecycle
     {

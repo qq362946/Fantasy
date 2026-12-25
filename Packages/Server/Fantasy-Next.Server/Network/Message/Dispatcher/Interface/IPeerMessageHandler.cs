@@ -62,7 +62,10 @@ public abstract class Peer<TEntity, TMessage> : IPeerMessageHandler where TEntit
                 peerMessage.Dispose();
             }
             
-            session.Send(PeerResponse.Create(), rpcId);
+            if (rpcId != 0)
+            {
+                session.Send(PeerResponse.Create(), rpcId);
+            }
         }
     }
     

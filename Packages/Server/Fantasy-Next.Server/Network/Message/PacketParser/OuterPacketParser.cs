@@ -1,7 +1,5 @@
 using System.Buffers;
 using System.Buffers.Binary;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using Fantasy.Exceptions;
 using Fantasy.Network.Message;
 using Fantasy.Stream;
@@ -11,13 +9,12 @@ using Fantasy.Stream;
 
 namespace Fantasy.Network;
 
-internal sealed class OuterPacketParser(Scene scene) : IMessageParser
+internal sealed class OuterPacketParser : IMessageParser
 {
     private bool _isDisposed;
     private int _headOffset;
     private int _bodySize;
 
-    private Scene _scene = scene;
     private NetworkPackStream _packStream;
     private ParserState _state = ParserState.Head;
     
@@ -120,63 +117,6 @@ internal sealed class OuterPacketParser(Scene scene) : IMessageParser
         }
     }
 
-    /// <summary>
-    /// 将一个消息打包成NetworkPackStream
-    /// </summary>
-    /// <param name="rpcId"></param>
-    /// <param name="peerId"></param>
-    /// <param name="messageType"></param>
-    /// <param name="message"></param>
-    /// <returns></returns>
-    /// <exception cref="Exception"></exception>
-    public NetworkPackStream Pack(ref uint rpcId, ref UInt128 peerId, Type messageType, IMessage message)
-    {
-        var opCode = message.OpCode();
-        var packStream = NetworkBufferPool.Rent(NetworkStreamSource.Pack, Packet.OuterPacketHeadLength);
-
-        try
-        {
-            _scene.ProtoBufSerialize.Serialize(messageType, message, packStream);
-
-            var memoryStreamLength = (int)packStream.Position;
-            var packetBodyCount = memoryStreamLength - Packet.OuterPacketHeadLength;
-
-            if (packetBodyCount == 0)
-            {
-                // protoBuf做了一个优化、就是当序列化的对象里的属性和字段都为默认值的时候就不会序列化任何东西。
-                // 为了TCP的分包和粘包、需要判定下是当前包数据不完整还是本应该如此、所以用-1代表。
-                packetBodyCount = -1;
-            }
-
-            if (packetBodyCount < -1 || packetBodyCount > Config.Network.MaxMessageSize)
-            {
-                // 检查消息体长度是否超出限制
-                throw new Exception($"Message content exceeds {Config.Network.MaxMessageSize} bytes");
-            }
-
-            var buffer = packStream.GetBuffer();
-            ref var bufferRef = ref MemoryMarshal.GetArrayDataReference(buffer);
-            Unsafe.WriteUnaligned(ref bufferRef, packetBodyCount);
-            Unsafe.WriteUnaligned(ref Unsafe.Add(ref bufferRef, Packet.PacketLength), opCode);
-            // 外网包头不带 PeerId，peerId 参数只是为了和内网打包器保持同一个接口。
-            Unsafe.WriteUnaligned(ref Unsafe.Add(ref bufferRef, Packet.RpcIdLocation), rpcId);
-        }
-        catch
-        {
-            packStream.Return();
-            throw;
-        }
-        finally
-        {
-            if (message.AutoReturn)
-            {
-                message.Dispose();
-            }
-        }
-
-        return packStream;
-    }
-
     public void Dispose()
     {
         if (_isDisposed)
@@ -189,7 +129,6 @@ internal sealed class OuterPacketParser(Scene scene) : IMessageParser
         _packStream = null;
         _headOffset = 0;
         _bodySize = 0;
-        _scene = null;
         
         ArrayPool<byte>.Shared.Return(_rentHeadBuff);
         

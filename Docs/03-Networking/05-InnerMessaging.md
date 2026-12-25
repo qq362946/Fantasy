@@ -1,5 +1,7 @@
 # 服务器间通信（PeerMessenger）
 
+不需要回执的通知可以用 `Post`，多个地址共享一份通知可以用 `Broadcast`。详见[服务端广播](09-Broadcast.md)。
+
 服务器由多个 Scene 组成，Gate 接入客户端，Map 跑地图逻辑，Chat 处理聊天。它们之间要互相发消息，比如 Gate 收到客户端请求后让 Map 执行操作，再把结果带回客户端。
 
 这种 Scene 之间的通信由每个 Scene 自带的 `scene.PeerMessenger` 负责：`Send` 发单向消息，`Call` 发请求并等待响应。发送方不用关心目标在哪：目标在同一个进程里时不走网络，直接投递到目标 Scene 的线程；在其他进程或机器上时，自动连接对方的 `innerPort`，之后复用这条连接。两种情况调用方式完全一样，Scene 部署在哪只取决于 `Fantasy.jsonc`。

@@ -16,7 +16,6 @@ internal sealed class LocalPeerNetwork : IPeerNetwork
 {
     private bool _isDisposed;
     private readonly PeerSession _session;
-    private readonly InnerPacketParser _parser;
     private readonly LocalPeerChannel _channel;
     private readonly SynchronizationContext _targetContext;
 
@@ -30,7 +29,6 @@ internal sealed class LocalPeerNetwork : IPeerNetwork
     public LocalPeerNetwork(Scene scene, Scene target, SynchronizationContext targetContext, PeerSession session)
     {
         _session = session;
-        _parser = new InnerPacketParser(scene);
         _targetContext = targetContext;
         OnReceiveCallback = OnReceive;
         _channel = new LocalPeerChannel(target, targetContext, this, scene.Context);
@@ -48,36 +46,6 @@ internal sealed class LocalPeerNetwork : IPeerNetwork
         }
 
         Deliver(packStream);
-    }
-
-    public void Send<T>(T message, UInt128 peerId, uint rpcId) where T : IPeerMessage
-    {
-        if (_isDisposed)
-        {
-            if (message.AutoReturn)
-            {
-                message.Dispose();
-            }
-
-            return;
-        }
-
-        Deliver(_parser.Pack(ref rpcId, ref peerId, typeof(T), message));
-    }
-
-    public void Send(IMessage message, Type messageType, UInt128 peerId, uint rpcId)
-    {
-        if (_isDisposed)
-        {
-            if (message.AutoReturn)
-            {
-                message.Dispose();
-            }
-
-            return;
-        }
-
-        Deliver(_parser.Pack(ref rpcId, ref peerId, messageType, message));
     }
 
     private void Deliver(NetworkPackStream packStream)
@@ -107,7 +75,6 @@ internal sealed class LocalPeerNetwork : IPeerNetwork
         }
 
         _isDisposed = true;
-        _parser.Dispose();
         _targetContext.Post(LocalPeerChannel.CloseCallback, _channel);
         _session.Dispose();
     }

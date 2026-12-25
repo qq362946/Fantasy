@@ -1,12 +1,80 @@
 using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Fantasy.Stream;
 // ReSharper disable InconsistentNaming
 
 namespace Fantasy.Helper;
 
 public static class SocketHelper
 {
+    /// <summary>
+    /// TCP 两端共用的发送循环。current 非空时从上次异步完成继续，返回 true 表示仍有发送在途。
+    /// 偏移量是连接自己的状态，不能移动共享流的游标。
+    /// </summary>
+    internal static bool FlushSendQueue(Socket socket, SocketAsyncEventArgs args, Queue<NetworkPackStream> queue,
+        ref NetworkPackStream current, IDisposable channel)
+    {
+        try
+        {
+            while (true)
+            {
+                if (current == null)
+                {
+                    if (!queue.TryDequeue(out current))
+                    {
+                        return false;
+                    }
+
+                    var bytes = current.SendBuffer;
+                    args.SetBuffer(bytes.Array, bytes.Offset, bytes.Count);
+                    if (socket.SendAsync(args))
+                    {
+                        return true;
+                    }
+                }
+
+                // 同步完成的部分发送保留原来的循环上限。异步完成后从这里继续。
+                for (var i = 0; i < 10000; ++i)
+                {
+                    var sent = args.BytesTransferred;
+                    if (args.SocketError != SocketError.Success || sent == 0)
+                    {
+                        break;
+                    }
+                    if (sent >= args.Count)
+                    {
+                        current.Return();
+                        current = null;
+                        break;
+                    }
+
+                    args.SetBuffer(args.Offset + sent, args.Count - sent);
+                    if (socket.SendAsync(args))
+                    {
+                        return true;
+                    }
+                }
+
+                if (current != null)
+                {
+                    current.Return();
+                    current = null;
+                    channel.Dispose();
+                    return false;
+                }
+            }
+        }
+        catch
+        {
+            // SendAsync 同步抛错时没有完成回调。当前包已出队，不能依赖清理队列来归还。
+            current?.Return();
+            current = null;
+            channel.Dispose();
+            throw;
+        }
+    }
+
     /// <summary>
     /// 针对 Windows 平台设置UDP连接重置选项。
     /// </summary>

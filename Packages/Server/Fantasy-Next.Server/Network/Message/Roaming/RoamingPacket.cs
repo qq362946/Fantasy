@@ -15,9 +15,7 @@ internal static class RoamingPacket
     /// </summary>
     public static NetworkPackStream RepackInner(NetworkPackStream parsed, uint rpcId, UInt128 peerId)
     {
-        var packed = Repack(parsed, rpcId, Packet.InnerPacketHeadLength);
-        BinaryPrimitives.WriteUInt128LittleEndian(packed.GetBuffer().AsSpan(Packet.PeerIdLocation, Packet.PeerIdLength), peerId);
-        return packed;
+        return Repack(parsed, rpcId, Packet.InnerPacketHeadLength, peerId);
     }
 
     /// <summary>
@@ -26,13 +24,13 @@ internal static class RoamingPacket
     /// </summary>
     public static NetworkPackStream RepackOuter(NetworkPackStream parsed, uint rpcId)
     {
-        return Repack(parsed, rpcId, Packet.OuterPacketHeadLength);
+        return Repack(parsed, rpcId, Packet.OuterPacketHeadLength, 0);
     }
 
     /// <summary>
     /// 复制消息体并写好内外网包头共有的部分（包体长度、协议编号、rpcId），headLength 是目标包头的长度。
     /// </summary>
-    private static NetworkPackStream Repack(NetworkPackStream parsed, uint rpcId, int headLength)
+    private static NetworkPackStream Repack(NetworkPackStream parsed, uint rpcId, int headLength, UInt128 peerId)
     {
         var bodyLength = (int)(parsed.Length - parsed.Position);
         var packed = NetworkBufferPool.Rent(NetworkStreamSource.Pack, headLength);
@@ -46,11 +44,7 @@ internal static class RoamingPacket
             packed.Capacity = headLength;
         }
 
-        var header = packed.GetBuffer().AsSpan(0, headLength);
-        // 空包体用 -1 表示，和打包器的约定一致。
-        BinaryPrimitives.WriteInt32LittleEndian(header, bodyLength == 0 ? -1 : bodyLength);
-        BinaryPrimitives.WriteUInt32LittleEndian(header.Slice(Packet.PacketLength), parsed.ProtocolCode);
-        BinaryPrimitives.WriteUInt32LittleEndian(header.Slice(Packet.RpcIdLocation), rpcId);
+        Packet.WriteHeader(packed.GetBuffer().AsSpan(0, headLength), bodyLength, parsed.ProtocolCode, rpcId, peerId);
         return packed;
     }
 

@@ -59,7 +59,7 @@ internal sealed class KCPServerNetworkChannel : INetworkChannel
         _maxSndWnd = network.Settings.MaxSendWindowSize;
 
         // KCP 收到的总是一条完整消息，TCP 的解析器把它当成刚好一个包的流来解析即可。
-        _parser = new OuterPacketParser(scene);
+        _parser = new OuterPacketParser();
 
         Kcp = KCPFactory.Create(network.Settings, channelId, KcpSpanCallback);
         _session = new Session(this, network.MessageScheduler, NetworkTarget.Outer);
@@ -180,20 +180,21 @@ internal sealed class KCPServerNetworkChannel : INetworkChannel
             return;
         }
 
-        if (Kcp.WaitSendCount > _maxSndWnd)
-        {
-            // 检查等待发送的消息，如果超出两倍窗口大小，KCP作者给的建议是要断开连接
-            Log.Warning($"ERR_KcpWaitSendSizeTooLarge {Kcp.WaitSendCount} > {_maxSndWnd}");
-            packStream.Return();
-            Dispose();
-            return;
-        }
-
-        var packetLength = (int)packStream.Position;
+        int packetLength;
         int sendCount;
 
         try
         {
+            if (Kcp.WaitSendCount > _maxSndWnd)
+            {
+                // 检查等待发送的消息，如果超出两倍窗口大小，KCP作者给的建议是要断开连接
+                Log.Warning($"ERR_KcpWaitSendSizeTooLarge {Kcp.WaitSendCount} > {_maxSndWnd}");
+                Dispose();
+                return;
+            }
+
+            var bytes = packStream.SendBuffer;
+            packetLength = bytes.Count;
             var maxPacketLength = (long)Kcp.MaximumSegmentSize * ushort.MaxValue;
 
             if (packetLength > maxPacketLength)
@@ -203,7 +204,7 @@ internal sealed class KCPServerNetworkChannel : INetworkChannel
                 return;
             }
 
-            sendCount = Kcp.Send(packStream.GetBuffer().AsSpan(0, packetLength));
+            sendCount = Kcp.Send(bytes.AsSpan());
         }
         finally
         {
@@ -218,25 +219,6 @@ internal sealed class KCPServerNetworkChannel : INetworkChannel
         }
 
         _kcpServerNetwork.AddUpdateChannel(this);
-    }
-
-    public void Send<T>(T message, UInt128 peerId, uint rpcId) where T : IMessage
-    {
-        Send(message, typeof(T), peerId, rpcId);
-    }
-
-    public void Send(IMessage message, Type messageType, UInt128 peerId, uint rpcId = 0)
-    {
-        if (IsDisposed)
-        {
-            if (message.AutoReturn)
-            {
-                message.Dispose();
-            }
-            return;
-        }
-
-        Send(_parser.Pack(ref rpcId, ref peerId, messageType, message));
     }
 
     /// <summary>

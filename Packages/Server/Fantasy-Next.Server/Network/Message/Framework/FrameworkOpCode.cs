@@ -87,10 +87,14 @@ public static class OpCodeType
     public const uint PeerRoamingMessage = 4;
     public const uint PeerRoamingRequest = 5;
     public const uint PeerRoamingResponse = 6;
+    public const uint RoamingBroadcast = 7;
 }
 
 public static class FrameworkOpCode
 {
+    // 独立的内网转发包，不依赖业务协议的消息处理器。
+    public const uint RoamingBroadcast = (1U << 31) | (OpCodeType.RoamingBroadcast << 23) | 1;
+
     // ProtocolScope.Outer
     public const uint HandshakeRequest = 2113929217;                          // new OpCodeIdStruct(OuterHandshakeRequest = 252, 1)
     public const uint HandshakeResponse = 2122317825;                         // new OpCodeIdStruct(OuterHandshakeResponse = 253, 1)
