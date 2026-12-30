@@ -39,6 +39,16 @@ public static class NetworkBufferPool
     }
 
     /// <summary>
+    /// 租借一个流并把 bytes 拷贝进去，位置停在末尾。用来复制一个已经打好的包。
+    /// </summary>
+    public static NetworkPackStream Rent(NetworkStreamSource source, ReadOnlySpan<byte> bytes)
+    {
+        var instance = Rent(source);
+        instance.Write(bytes);
+        return instance;
+    }
+
+    /// <summary>
     /// 清空有效数据并归还到当前线程的栈，缓存已满时释放流。
     /// </summary>
     public static void Return(NetworkPackStream item)

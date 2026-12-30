@@ -36,8 +36,8 @@ public sealed class InnerMessageScheduler(Scene scene, MessageDispatcher dispatc
             case OpCodeType.PeerRoamingMessage:
             case OpCodeType.PeerRoamingRequest:
             {
-                // 漫游单向消息不回执，找不到目标时直接丢弃。
-                if (!DispatchToEntity(session, packStream) && opCodeId.Protocol != OpCodeType.PeerRoamingMessage)
+                // 漫游单向消息和广播（rpcId 为 0）不回执，找不到目标时直接丢弃。
+                if (!DispatchToEntity(session, packStream) && opCodeId.Protocol != OpCodeType.PeerRoamingMessage && packStream.RpcId != 0)
                 {
                     dispatcher.SendFailPeerResponse(session, packStream.ProtocolCode,
                         FrameworkErrorCode.ErrNotFoundPeer, packStream.RpcId);

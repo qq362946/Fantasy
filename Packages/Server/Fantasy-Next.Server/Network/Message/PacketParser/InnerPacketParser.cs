@@ -150,6 +150,14 @@ internal sealed class InnerPacketParser(Scene scene) : IMessageParser
     /// <exception cref="Exception"></exception>
     public NetworkPackStream Pack(ref uint rpcId, ref UInt128 peerId, Type messageType, IMessage message)
     {
+        return Pack(_scene, rpcId, peerId, messageType, message);
+    }
+
+    /// <summary>
+    /// 不依赖具体连接的内网打包：广播时只打一次，再按目标改写包头里的 PeerId。
+    /// </summary>
+    internal static NetworkPackStream Pack(Scene scene, uint rpcId, UInt128 peerId, Type messageType, IMessage message)
+    {
         var opCode = message.OpCode();
         var packStream = NetworkBufferPool.Rent(NetworkStreamSource.Pack, Packet.InnerPacketHeadLength);
 
@@ -158,7 +166,7 @@ internal sealed class InnerPacketParser(Scene scene) : IMessageParser
             if (opCode >> 31 == (uint)ProtocolScope.Outer)
             {
                 // 外网协议（发给客户端的推送、漫游响应）在内网上也保持 ProtoBuf，Gate 才能原样转给客户端。
-                _scene.ProtoBufSerialize.Serialize(messageType, message, packStream);
+                scene.ProtoBufSerialize.Serialize(messageType, message, packStream);
             }
             else
             {

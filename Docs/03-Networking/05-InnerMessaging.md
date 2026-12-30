@@ -87,6 +87,14 @@ Log.Debug(response.Tag);
 // 消息大小受 network.maxMessageSize 限制。
 ```
 
+同一条单向消息要发给多个地址（广播）时，用 `Broadcast`：消息只序列化一次，发完按 `AutoReturn` 归还一次。
+
+```csharp
+// 不等回执，不能 await：对端不存在、连接断开时消息被直接丢弃，发送方察觉不到。需要确认送达就逐个 await Send。
+// 地址可以分布在不同的 Scene 上；同一个地址在集合里出现几次就会收到几次。
+scene.PeerMessenger.Broadcast(mapPeerIds, G2M_TestEmptyMessage.Create());
+```
+
 在 `SceneLifecycle.OnCreate` 里可以发消息，但排在后面创建的 Scene 可能还没就绪，不要依赖它们。`OnDestroy` 时网络仍然可用。
 
 ## 4. 接收
@@ -94,6 +102,7 @@ Log.Debug(response.Tag);
 接收方写 `Peer`（单向）或 `PeerRPC`（请求）处理器，用 `[Message("Map")]` 指定在哪种 Scene 上生效，完整写法见 [消息处理器](04-MessageHandler.md#4-内网消息peer-与-peerrpc)。几个和发送方相关的行为：
 
 - `Peer` 处理器 `Run` 结束后（**抛异常也一样**）自动回一个 `ErrorCode = 0` 的回执，发送方的 `await Send` 正常完成，察觉不到对端失败。需要知道处理结果就改用请求。
+- `Broadcast` 发来的消息同样由 `Peer` 处理器接收，写法没有区别，只是不回回执。
 - `PeerRPC` 处理器抛异常且还没回复时，响应的 `ErrorCode` 是 `ErrRpcFail`。
 - 处理器的 `TEntity` 和收件实体类型不符时，目标 Scene 日志里有 `InvalidCastException`，**不回任何包**，发送方等到 20 秒超时。发给 Scene 的 peerId 时 `TEntity` 要写 `Scene`。
 

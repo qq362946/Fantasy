@@ -99,6 +99,46 @@ public sealed class PeerMessenger(Scene scene)
         return callback;
     }
 
+    /// <summary>
+    /// 把同一条单向消息发给多个内网地址：只序列化一次，不等回执，也不知道对端有没有收到。
+    /// 重复的地址会收到多次。消息按 AutoReturn 归还一次，调用之后不要再读写它。
+    /// </summary>
+    public void Broadcast<T>(IEnumerable<UInt128> peerIds, T message) where T : IPeerMessage
+    {
+        using var lease = ListPool<UInt128>.Rent(out var targets);
+
+        foreach (var peerId in peerIds)
+        {
+            targets.Add(peerId);
+        }
+
+        if (targets.Count == 0)
+        {
+            if (message.AutoReturn)
+            {
+                message.Dispose();
+            }
+
+            return;
+        }
+
+        var packStream = InnerPacketParser.Pack(scene, 0, targets[0], typeof(T), message);
+        var bytes = packStream.GetBuffer().AsSpan(0, (int)packStream.Position);
+
+        // 内网包头里带着目标地址，同进程投递还会原地改写这个流，所以每个目标要有自己的一份。
+        // 原包留给第一个目标并且最后发：发出去之后 bytes 就不能再读了。
+        for (var i = targets.Count - 1; i > 0; i--)
+        {
+            var peerId = targets[i];
+            var copy = NetworkBufferPool.Rent(NetworkStreamSource.Pack, bytes);
+            RoamingPacket.SetPeerId(copy, peerId);
+            scene.GetPeerSession(ref peerId).Send(copy);
+        }
+
+        var first = targets[0];
+        scene.GetPeerSession(ref first).Send(packStream);
+    }
+
     #region Roaming
 
     /// <summary>

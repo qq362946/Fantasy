@@ -56,9 +56,7 @@ public sealed class Session : IComponentHost
         }
 
         // 流发送完会被通道归还到池里，不能缓存流本身，所以缓存的是包的内容。
-        var packStream = NetworkBufferPool.Rent(NetworkStreamSource.Pack);
-        packStream.Write(HandshakeResponsePacket, 0, HandshakeResponsePacket.Length);
-        _channel.Send(packStream);
+        _channel.Send(NetworkBufferPool.Rent(NetworkStreamSource.Pack, HandshakeResponsePacket));
     }
 
     internal Session(INetworkChannel channel, INetworkMessageScheduler messageScheduler, NetworkTarget networkTarget)

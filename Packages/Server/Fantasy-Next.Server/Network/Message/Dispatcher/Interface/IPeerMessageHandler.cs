@@ -61,8 +61,12 @@ public abstract class Peer<TEntity, TMessage> : IPeerMessageHandler where TEntit
             {
                 peerMessage.Dispose();
             }
-            
-            session.Send(PeerResponse.Create(), rpcId);
+
+            // rpcId 为 0 是广播发来的单向消息，发送方没有在等回执。
+            if (rpcId != 0)
+            {
+                session.Send(PeerResponse.Create(), rpcId);
+            }
         }
     }
     
