@@ -7,6 +7,7 @@ namespace Fantasy.SourceGenerator.Generators;
 
 // 为标了 [EntitySerialize(Database = true)] 的实体生成 Bson 读写代码（直接调用 IBsonWriter / IBsonReader，没有反射）。
 // 保存的成员：公共的、可读可写的实例字段和属性（含基类的），标了 [BsonIgnore] 的除外，[BsonElement("x")] 可以改名。
+// 实体用到的普通类和结构体里，属性只保存自动属性（{ get; set; }），手写 get / set 的属性不保存。
 // 支持的类型：基础类型、string、decimal、DateTime、UInt128 / Int128、枚举、byte[]、T?、T[]、List<T>、HashSet<T>、
 // Dictionary<K, V>（K 是 string、整数或枚举），以及由这些组成的普通类和结构体。其他类型报 FANTASY003。
 // 基础类型直接内联读写；其余每个类型生成一对方法 W_{id} / R_{id}，id 由类型名算出来（见 Id），和别的实体无关：
@@ -178,6 +179,12 @@ internal sealed class EntityBsonEmitter
                         memberType = field.Type;
                         break;
                     case IPropertySymbol { IsStatic: false, IsIndexer: false, DeclaredAccessibility: Accessibility.Public, GetMethod.DeclaredAccessibility: Accessibility.Public, SetMethod: { DeclaredAccessibility: Accessibility.Public, IsInitOnly: false } } property:
+                        // 普通类和结构体只保存自动属性：算出来的属性（float3.xyz 的类型还是 float3）会重复存数据，甚至无限递归。
+                        if (report == null && !IsAuto(property))
+                        {
+                            continue;
+                        }
+
                         memberType = property.Type;
                         break;
                     default:
@@ -225,6 +232,13 @@ internal sealed class EntityBsonEmitter
         }
 
         return members;
+    }
+
+    // 源码里的自动属性有关联的后备字段；引用的程序集里看不到私有字段，改看访问器上的 [CompilerGenerated]。
+    private static bool IsAuto(IPropertySymbol property)
+    {
+        return property.ContainingType.GetMembers().Any(member => member is IFieldSymbol field && SymbolEqualityComparer.Default.Equals(field.AssociatedSymbol, property)) ||
+               property.GetMethod!.GetAttributes().Any(static attribute => attribute.AttributeClass?.ToDisplayString() == "System.Runtime.CompilerServices.CompilerGeneratedAttribute");
     }
 
     private Codec Get(ITypeSymbol type)

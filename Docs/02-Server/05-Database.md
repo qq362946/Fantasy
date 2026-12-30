@@ -91,7 +91,7 @@ public sealed class PlayerSettings : Entity
 | 基础类型 | `bool`、`char`、`byte`/`sbyte`、`short`/`ushort`、`int`/`uint`、`long`/`ulong`、`float`、`double`、`decimal`、`string` |
 | 其他值 | `DateTime`、`UInt128`、`Int128`、枚举、`byte[]`、可空值类型 `T?` |
 | 集合 | `T[]`、`List<T>`、`HashSet<T>`、`Dictionary<K, V>`（`K` 是 `string`、整数或枚举） |
-| 自定义类型 | 由以上类型组成的 `class` / `struct`，可以嵌套。`class` 要非抽象、有 public 无参构造；类型要是 public 或本程序集的 internal；至少有一个可保存的公共成员，所以 `Guid`、`TimeSpan` 不支持 |
+| 自定义类型 | 由以上类型组成的 `class` / `struct`，可以嵌套。`class` 要非抽象、有 public 无参构造；类型要是 public 或本程序集的 internal；至少有一个可保存的公共成员，所以 `Guid`、`TimeSpan` 不支持。其中的属性只保存自动属性（`{ get; set; }`），手写 `get` / `set` 的不保存，所以 `Unity.Mathematics.float3` 只存 `x`、`y`、`z` |
 
 其他类型编译时报 **FANTASY003**，换成支持的类型或加 `[BsonIgnore]`。实体不能当字段保存，要作为组件挂上去。
 
