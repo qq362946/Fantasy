@@ -1,4 +1,5 @@
 using Fantasy.Collections;
+using Fantasy.Collections.Pooled;
 using Fantasy.Entitas;
 using System.Buffers.Binary;
 using System.Net;
@@ -193,6 +194,14 @@ public sealed class Session : IComponentHost
         }
         
         var packStream = OuterPacketParser.Pack(targets[0].Scene, 0, typeof(T), message);
+        Broadcast(targets, packStream);
+    }
+
+    /// <summary>
+    /// 把一个已经打好的外网包交给多个 Session 共用：每个连接持有一个引用，各自发完归还一次。
+    /// </summary>
+    internal static void Broadcast(PooledList<Session> targets, NetworkPackStream packStream)
+    {
         packStream.Retain(targets.Count - 1);
 
         foreach (var session in targets)

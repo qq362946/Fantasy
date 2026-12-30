@@ -58,7 +58,7 @@ Fantasy 是一个 C# 分布式游戏服务器框架。本 skill 讲的是它的�
 - `MessageRPC` / `PeerRPC` / `RoamingRPC`：填好 `response` 就行，`Run` 结束时框架自动回复，**一般不用调用 `reply()`**；只有想在 `Run` 结束前提前回复（后面还有耗时 await）时才调用，调用后不要再改 `response`。业务失败用 `response.ErrorCode` 表达，不要抛异常（抛了会变成 `ErrRpcFail` = 100000002）。
 - 服务器间 `Call` 收到响应就算完成，不管 `ErrorCode`。**先查 `ErrorCode`，再用模式匹配取具体类型**：`if (result.ErrorCode != 0 || result is not XxxResponse r) ...`，不要直接强转（目标没注册这个协议时回的是通用 `PeerResponse`，强转会抛异常）。
 - `Call` 还会抛 `TimeoutException`（固定 20 秒）和 `PeerDisconnectedException`（目标进程挂了、重启或下线）。**在处理器里把它们捕获下来，转成业务错误码回给调用方**。不要指望“没捕获的异常框架会回 `ErrRpcFail`”：那样客户端只拿到一个笼统的“服务器出错”，分不清是自己的请求有问题还是服务暂时不可用、可以重试；服务器日志里还会因为一次正常的重启记下一串异常。断线时请求可能已经在对端执行过，扣款、发奖这类操作不要盲目重试。
-- 消息用生成的 `Xxx.Create()` 创建，发出后归框架所有，不要再读写；同一条消息发给多个 Session 时用 `Session.Broadcast(sessions, Xxx.Create())`，只序列化一次，不要循环 `Send`；发给多个内网地址用 `scene.PeerMessenger.Broadcast(peerIds, Xxx.Create())`（不等回执）。响应用完 `Dispose`（`using var response = ...`）。
+- 消息用生成的 `Xxx.Create()` 创建，发出后归框架所有，不要再读写；同一条消息发给多个 Session 时用 `Session.Broadcast(sessions, Xxx.Create())`，只序列化一次，不要循环 `Send`；发给多个内网地址用 `scene.PeerMessenger.Broadcast(peerIds, Xxx.Create())`（不等回执）；推给多个漫游玩家用 `Terminus.BroadcastToClient(termini, Xxx.Create())`。响应用完 `Dispose`（`using var response = ...`）。
 - 服务器推给客户端的消息以 `X2C_` 开头，客户端生成发送方法时靠这个前缀跳过它们。
 
 **事件、定时器、生命周期**

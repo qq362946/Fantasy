@@ -45,6 +45,11 @@ public sealed class InnerMessageScheduler(Scene scene, MessageDispatcher dispatc
 
                 return;
             }
+            case OpCodeType.RoamingBroadcast:
+            {
+                RoamingBroadcast.Forward(scene, packStream);
+                return;
+            }
             case OpCodeType.PeerResponse:
             case OpCodeType.PeerRoamingResponse:
             {

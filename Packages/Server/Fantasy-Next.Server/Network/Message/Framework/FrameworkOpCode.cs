@@ -87,6 +87,8 @@ public static class OpCodeType
     public const uint PeerRoamingMessage = 4;
     public const uint PeerRoamingRequest = 5;
     public const uint PeerRoamingResponse = 6;
+
+    public const uint RoamingBroadcast = 7;
 }
 
 public static class FrameworkOpCode
@@ -119,4 +121,6 @@ public static class FrameworkOpCode
     public const uint TransferResponse = 2172649478;                       // new OpCodeIdStruct(PeerResponse = 3, 6)
     public const uint MigrateCommitRequest = 2164260871;                   // new OpCodeIdStruct(PeerRequest = 2, 7)
     public const uint MigrateCommitResponse = 2172649479;                  // new OpCodeIdStruct(PeerResponse = 3, 7)
+    // 跨 Gate 广播：不是一条可反序列化的消息，包体格式见 RoamingBroadcast。
+    public const uint RoamingBroadcast = 2206203905;                       // new OpCodeIdStruct(RoamingBroadcast = 7, 1)
 }

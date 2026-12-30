@@ -1,3 +1,5 @@
+using Fantasy.Collections;
+using Fantasy.IdFactory;
 using Fantasy.Network;
 using Fantasy.Tasks;
 using MemoryPack;
@@ -115,6 +117,40 @@ public sealed class Terminus : IEntity
         }
 
         Scene.PeerMessenger.Post(OwnerPeerId, message, typeof(T));
+    }
+
+    /// <summary>
+    /// 给多个 Terminus 的客户端发同一条消息：只序列化一次，发往同一个 Gate 的合成一个内网包。
+    /// 这些 Terminus 要在同一个 Scene 上，在它的线程调用。已销毁的被跳过，重复的会收到多次，客户端不在线时丢弃。
+    /// 消息按 AutoReturn 归还一次，调用之后不要再读写它。
+    /// </summary>
+    public static void BroadcastToClient<T>(IEnumerable<Terminus> termini, T message) where T : IMessage
+    {
+        using var lease = OneToManyListPool<uint, UInt128>.Rent(out var gates);
+        Scene scene = null;
+
+        foreach (var terminus in termini)
+        {
+            if (terminus is not { IsDisposed: false })
+            {
+                continue;
+            }
+
+            scene ??= terminus.Scene;
+            gates.Add(PeerIdStruct.GetSceneId(terminus.OwnerPeerId), terminus.OwnerPeerId);
+        }
+
+        if (scene == null)
+        {
+            if (message.AutoReturn)
+            {
+                message.Dispose();
+            }
+
+            return;
+        }
+
+        RoamingBroadcast.Send(scene, gates, message);
     }
 
     /// <summary>

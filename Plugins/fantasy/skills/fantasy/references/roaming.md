@@ -127,6 +127,16 @@ if (scene.TerminusScheduler.TryGet(roamingId, out var terminus)) terminus.SendTo
 // 绑定了实体时也可以从实体反查：player.GetTerminus()，任意 IEntity 用 entity.GetTerminus(scene)
 ```
 
+同一条消息要推给很多玩家（广播）时，用 `Terminus.BroadcastToClient`：消息只序列化一次，发往同一个 Gate 的玩家合成一个内网包，Gate 再分发给各自的客户端。
+
+```csharp
+// 这些 Terminus 要在同一个 Scene 上，在它的线程调用；玩家可以分布在不同的 Gate 上。
+// 已销毁的 Terminus 自动跳过，客户端不在线时丢弃；同一个 Terminus 在集合里出现几次就会收到几次。
+Terminus.BroadcastToClient(termini, M2C_TestRoamingPushMessage.Create());
+```
+
+Gate 和调用方要用同一个框架版本：旧版本的 Gate 不认识广播包，会直接丢弃，客户端收不到也不报错。升级时先升级 Gate，再让其他 Scene 开始调用。
+
 客户端照常用生成的扩展方法发送，比如 `await session.C2M_TestRoamingRequest("ping")`，用普通的 `Message<T>` 接收推送。Gate 还没为这个连接打开路由时，漫游**请求**立即收到错误码（`ErrRoamingNoRoute` 等），不会卡住；漫游**单向消息**直接丢弃。
 
 ## 4. TerminusLifecycle 与 BindEntity
