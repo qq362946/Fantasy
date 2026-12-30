@@ -16,29 +16,30 @@ namespace Fantasy.Network
     {
         private readonly Session session;
         private readonly SynchronizationContext context;
+        private readonly int _maxReceivePerFrame;
 
-        public TCPClientNetwork(Session session, SynchronizationContext context)
+        public TCPClientNetwork(Session session, SynchronizationContext context, int maxReceivePerFrame)
         {
             this.session = session;
             this.context = context;
+            // 小于等于 0 表示不限制。
+            _maxReceivePerFrame = maxReceivePerFrame <= 0 ? int.MaxValue : maxReceivePerFrame;
         }
 
         private bool _isSending;
     
         private Socket _socket;
-        private Memory<byte> _receiveBuffer;
         private OuterPacketParser _parser;
         private NetworkPackStream _sendingPackStream;
     
         private readonly byte[] _receiveBytes = new byte[8192];
     
         private readonly SocketAsyncEventArgs _sendArgs = new SocketAsyncEventArgs();
-        private readonly SocketAsyncEventArgs _receiveArgs = new SocketAsyncEventArgs();
     
         private readonly Queue<NetworkPackStream> _sendQueue = new Queue<NetworkPackStream>();
         private readonly CancellationTokenSource _cancellationTokenSource = new CancellationTokenSource();
     
-        private Action _onReceiveCompleted;
+        private Action _receive;
         private Action _onSendCompleted;
         private Action _onDisconnected;
     
@@ -78,17 +79,15 @@ namespace Fantasy.Network
                 {
                     IsConnected = true;
 
-                    _onReceiveCompleted = OnReceiveCompleted;
+                    _receive = Receive;
                     _onSendCompleted = OnSendCompleted;
                     _onDisconnected = Dispose;
                 
                     _sendArgs.Completed += OnCompleted;
-                    _receiveArgs.Completed += OnCompleted;
                 
-                    _receiveBuffer = _receiveBytes;
                     _parser = new OuterPacketParser(session);
                 
-                    StartReceive();
+                    Receive();
                     tcs.SetResult(true);
                 });
 
@@ -168,7 +167,6 @@ namespace Fantasy.Network
             {
                 _parser?.Dispose();
                 _sendArgs.Dispose();
-                _receiveArgs.Dispose();
             
                 while (_sendQueue.TryDequeue(out var packStream))
                 {
@@ -183,37 +181,65 @@ namespace Fantasy.Network
 
         #region Receive
 
-        private void StartReceive()
+        /// <summary>
+        /// 每帧执行一次：读取已经到达的数据，然后把自己投递到下一帧。
+        /// Mono/IL2CPP 的 ReceiveAsync 从不同步完成，每次读取都要等到下一帧，所以改为轮询。
+        /// </summary>
+        private void Receive()
         {
-            while (!_cancellationTokenSource.IsCancellationRequested)
+            // 单帧最多读 _maxReceivePerFrame 次，剩下的留在 Socket 缓冲区里下一帧再读，避免积压时一帧处理太久。
+            for (var i = 0; i < _maxReceivePerFrame; i++)
             {
-                _receiveArgs.SetBuffer(_receiveBuffer);
-
-                if (_socket.ReceiveAsync(_receiveArgs))
+                if (IsDisposed)
                 {
                     return;
                 }
-            
-                if (!Receive(_receiveArgs))
+
+                int count;
+                SocketError error;
+
+                try
+                {
+                    // 有数据、对端关闭或出错时 Poll 才返回 true，所以下面的 Receive 不会阻塞。
+                    if (!_socket.Poll(0, SelectMode.SelectRead))
+                    {
+                        break;
+                    }
+
+                    count = _socket.Receive(_receiveBytes, 0, _receiveBytes.Length, SocketFlags.None, out error);
+                }
+                catch (SocketException)
+                {
+                    Dispose(SessionDisconnectReason.NetworkError);
+                    return;
+                }
+
+                if (!OnReceive(error, count))
                 {
                     return;
                 }
             }
+
+            if (!IsDisposed)
+            {
+                // SynchronizationContext.Update 只执行本帧开始时已在队列里的回调，所以这次投递在下一帧执行。
+                context.Post(_receive);
+            }
         }
-    
-        private bool Receive(SocketAsyncEventArgs asyncEventArgs)
+
+        private bool OnReceive(SocketError socketError, int receivedBytes)
         {
-            if (asyncEventArgs.SocketError != SocketError.Success || asyncEventArgs.BytesTransferred == 0)
+            if (socketError != SocketError.Success || receivedBytes == 0)
             {
                 // 0 字节且没有错误，表示远端正常关闭。
-                Dispose(asyncEventArgs.SocketError == SocketError.Success
+                Dispose(socketError == SocketError.Success
                     ? SessionDisconnectReason.RemoteClosed
                     : SessionDisconnectReason.NetworkError);
                 return false;
             }
-        
-            var receiveBuffer = _receiveBuffer.Slice(0, asyncEventArgs.BytesTransferred);
-        
+
+            Memory<byte> receiveBuffer = _receiveBytes.AsMemory(0, receivedBytes);
+
             try
             {
                 while (!_cancellationTokenSource.IsCancellationRequested)
@@ -347,21 +373,6 @@ namespace Fantasy.Network
 
         #region 上下文线程（由网络线程投递过来执行）
 
-        // 接收只会用 _receiveArgs，发送只会用 _sendArgs，所以这里直接用字段，不需要把参数捕获进闭包。
-
-        private void OnReceiveCompleted()
-        {
-            if (IsDisposed)
-            {
-                return;
-            }
-
-            if (Receive(_receiveArgs))
-            {
-                StartReceive();
-            }
-        }
-
         private void OnSendCompleted()
         {
             if (OnSend(_sendArgs))
@@ -378,11 +389,6 @@ namespace Fantasy.Network
         {
             switch (asyncEventArgs.LastOperation)
             {
-                case SocketAsyncOperation.Receive:
-                {
-                    context.Post(_onReceiveCompleted);
-                    return;
-                }
                 case SocketAsyncOperation.Send:
                 {
                     context.Post(_onSendCompleted);

@@ -15,19 +15,21 @@ using KCP;
 namespace Fantasy.Network.KCP
 {
     /// <summary>
-    /// KCP 客户端网络。握手、收发和 KCP 更新都在主线程上执行；
-    /// 只有 Socket 的接收完成回调来自网络线程，它只负责投递回主线程。
+    /// KCP 客户端网络。握手、收发和 KCP 更新都在主线程上执行，接收是每帧轮询一次非阻塞 Socket。
     /// 协议和参数必须与服务器的 KCPServerNetwork 保持一致（KcpHeader、KCPSettings、Base 下的 KCP 源码都是从服务器复制的）。
     /// </summary>
     internal sealed class KCPClientNetwork : INetwork
     {
         private readonly Session session;
         private readonly SynchronizationContext context;
+        private readonly int _maxReceivePerFrame;
 
-        public KCPClientNetwork(Session session, SynchronizationContext context)
+        public KCPClientNetwork(Session session, SynchronizationContext context, int maxReceivePerFrame)
         {
             this.session = session;
             this.context = context;
+            // 小于等于 0 表示不限制。
+            _maxReceivePerFrame = maxReceivePerFrame <= 0 ? int.MaxValue : maxReceivePerFrame;
         }
 
         // 握手包可能丢失，连接成功之前每隔这么久重发一次请求。
@@ -54,11 +56,10 @@ namespace Fantasy.Network.KCP
         private Exception _connectError;
 
         private Action _kcpUpdate;
-        private Action _onReceiveCompleted;
+        private Action _receive;
 
         private readonly byte[] _sendBuff = new byte[5];
         private readonly byte[] _receiveBuffer = new byte[ReceiveBufferSize];
-        private readonly SocketAsyncEventArgs _receiveArgs = new SocketAsyncEventArgs();
         private readonly long _startTime = TimeHelper.TickCount64;
 
         private bool IsDisposed { get; set; }
@@ -113,9 +114,7 @@ namespace Fantasy.Network.KCP
                 _parser = new OuterPacketParser(session);
 
                 _kcpUpdate = KcpUpdate;
-                _onReceiveCompleted = OnReceiveCompleted;
-                _receiveArgs.SetBuffer(_receiveBuffer);
-                _receiveArgs.Completed += OnCompleted;
+                _receive = Receive;
 
                 _connectTimeoutId = Client.TimerScheduler.OnceTimer(connectTimeout, () =>
                 {
@@ -126,7 +125,7 @@ namespace Fantasy.Network.KCP
                 _connectRetryId = Client.TimerScheduler.RepeatedTimer(ConnectRetryInterval, SendRequestConnection);
 
                 SendRequestConnection();
-                StartReceive();
+                Receive();
             }
             catch (Exception e)
             {
@@ -186,7 +185,6 @@ namespace Fantasy.Network.KCP
                 _kcp?.Dispose();
                 _kcp = null;
                 _parser?.Dispose();
-                _receiveArgs.Dispose();
             }
             catch (Exception e)
             {
@@ -211,34 +209,49 @@ namespace Fantasy.Network.KCP
 
         #region Receive
 
-        private void StartReceive()
+        /// <summary>
+        /// 每帧执行一次：收取已经到达的包，然后把自己投递到下一帧。
+        /// </summary>
+        private void Receive()
         {
-            while (!IsDisposed)
+            // 单帧最多收 _maxReceivePerFrame 个包，剩下的留在 Socket 缓冲区里下一帧再收，避免积压时一帧处理太久。
+            for (var i = 0; i < _maxReceivePerFrame; i++)
             {
-                if (_socket.ReceiveAsync(_receiveArgs))
+                if (IsDisposed)
                 {
                     return;
                 }
 
-                OnReceive();
+                var count = _socket.Receive(_receiveBuffer, 0, _receiveBuffer.Length, SocketFlags.None, out var error);
+
+                if (error == SocketError.WouldBlock || error == SocketError.IOPending)
+                {
+                    break;
+                }
+
+                OnReceive(error, count);
+            }
+
+            if (!IsDisposed)
+            {
+                // SynchronizationContext.Update 只执行本帧开始时已在队列里的回调，所以这次投递在下一帧执行。
+                context.Post(_receive);
             }
         }
 
-        private void OnReceive()
+        private void OnReceive(SocketError socketError, int receivedBytes)
         {
-            if (_receiveArgs.SocketError != SocketError.Success)
+            if (socketError != SocketError.Success)
             {
                 // 已 Connect 的 UDP Socket 会收到 ICMP 错误（比如服务器端口没有监听时的 ConnectionRefused）：服务器不可达。
                 if (!_isConnected)
                 {
-                    _connectError ??= new SocketException((int)_receiveArgs.SocketError);
+                    _connectError ??= new SocketException((int)socketError);
                 }
 
                 Dispose(SessionDisconnectReason.NetworkError);
                 return;
             }
-
-            var receivedBytes = _receiveArgs.BytesTransferred;
 
             if (receivedBytes < 5)
             {
@@ -544,30 +557,6 @@ namespace Fantasy.Network.KCP
             {
                 Log.Error(ex);
             }
-        }
-
-        #endregion
-
-        #region 上下文线程（由网络线程投递过来执行）
-
-        private void OnReceiveCompleted()
-        {
-            if (IsDisposed)
-            {
-                return;
-            }
-
-            OnReceive();
-            StartReceive();
-        }
-
-        #endregion
-
-        #region 网络线程（由Socket底层产生的线程）
-
-        private void OnCompleted(object sender, SocketAsyncEventArgs asyncEventArgs)
-        {
-            context.Post(_onReceiveCompleted);
         }
 
         #endregion

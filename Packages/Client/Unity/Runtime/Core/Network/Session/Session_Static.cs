@@ -109,7 +109,8 @@ namespace Fantasy
         /// <param name="connectTimeout">连接超时时间（毫秒）。</param>
         /// <param name="heartbeatInterval">心跳发送间隔（毫秒），要小于服务器的空闲超时时间（默认8000）；小于等于0时不发送心跳。</param>
         /// <param name="heartbeatTimeout">超过这么久（毫秒）没有收到服务器的任何数据就断开，原因为 HeartbeatTimeout；小于等于0时不检测。</param>
-        public static async Task<Session> Connect(string remoteAddress, NetworkProtocolType networkProtocolType, int connectTimeout = 5000, int heartbeatInterval = 2000, int heartbeatTimeout = 8000)
+        /// <param name="maxReceivePerFrame">TCP 和 KCP 每帧最多读取 Socket 的次数，超出的留到下一帧，避免积压时一帧处理太久；小于等于0时不限制。KCP 每次读一个 UDP 包（不超过 470 字节），TCP 每次最多读 8KB。WebSocket 不使用。</param>
+        public static async Task<Session> Connect(string remoteAddress, NetworkProtocolType networkProtocolType, int connectTimeout = 5000, int heartbeatInterval = 2000, int heartbeatTimeout = 8000, int maxReceivePerFrame = 0)
         {
             Client.CheckMainThread();
             var context = Client.Context;
@@ -140,13 +141,12 @@ namespace Fantasy
                 {
                     case NetworkProtocolType.TCP:
                     {
-                        // Socket 回调在线程池线程上完成，网络层通过 context 把它们投递回主线程。
-                        session._network = new TCPClientNetwork(session, context);
+                        session._network = new TCPClientNetwork(session, context, maxReceivePerFrame);
                         break;
                     }
                     case NetworkProtocolType.KCP:
                     {
-                        session._network = new KCPClientNetwork(session, context);
+                        session._network = new KCPClientNetwork(session, context, maxReceivePerFrame);
                         break;
                     }
                     case NetworkProtocolType.WebSocket:
