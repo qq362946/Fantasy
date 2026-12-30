@@ -286,7 +286,7 @@ internal sealed class TCPServerNetworkChannel : INetworkChannel
             _sendingPackStream = packStream;
             _sendArgs.SetBuffer(packStream.GetBuffer(), 0, (int)packStream.Position);
             
-            if (_socket.SendAsync(_sendArgs))
+            if (SendAsync())
             {
                 return;
             }
@@ -300,6 +300,25 @@ internal sealed class TCPServerNetworkChannel : INetworkChannel
         _isSending = false;
     }
     
+    /// <summary>
+    /// 发起一次发送，返回 true 表示调用方到此为止：要么在等完成回调，要么 Socket 已经不可用。
+    /// Socket 不可用时 SendAsync 会直接抛错、不会有完成回调，所以在这里归还正在发的包并关闭连接。
+    /// </summary>
+    private bool SendAsync()
+    {
+        try
+        {
+            return _socket.SendAsync(_sendArgs);
+        }
+        catch
+        {
+            _sendingPackStream.Return();
+            _sendingPackStream = null;
+            Dispose();
+            return true;
+        }
+    }
+
     private bool OnSend(SocketAsyncEventArgs asyncEventArgs)
     {
         for (var i = 0; i < 10000; i++)
@@ -327,7 +346,7 @@ internal sealed class TCPServerNetworkChannel : INetworkChannel
                 
             asyncEventArgs.SetBuffer(newOffset, remaining);
                 
-            if (_socket.SendAsync(asyncEventArgs))
+            if (SendAsync())
             {
                 return false; 
             }

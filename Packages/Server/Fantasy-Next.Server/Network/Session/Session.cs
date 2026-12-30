@@ -1,3 +1,4 @@
+using Fantasy.Collections;
 using Fantasy.Entitas;
 using System.Buffers.Binary;
 using System.Net;
@@ -14,6 +15,7 @@ public sealed class Session : IComponentHost
 
     private INetworkChannel _channel;
     private INetworkMessageScheduler _messageScheduler;
+    private readonly NetworkTarget _networkTarget;
     
     internal RoamingContext RoamingContext;
     
@@ -64,6 +66,7 @@ public sealed class Session : IComponentHost
         Scene = channel.Scene;
         PeerId = Scene.PeerIdFactory.Create();
         _channel = channel;
+        _networkTarget = networkTarget;
         _messageScheduler = messageScheduler;
         LastReceiveTime = TimeHelper.Now;
         RemoteEndPoint = (IPEndPoint)channel.RemoteEndPoint;
@@ -157,6 +160,56 @@ public sealed class Session : IComponentHost
         _channel.Send(message, peerId, rpcId);
     }
     
+    /// <summary>
+    /// 把同一条消息发给多个外网 Session：只序列化一次，所有连接共用同一个已编码的包。
+    /// 在这些 Session 所属的 Scene 线程调用。已断开的 Session 被跳过，重复的 Session 会收到多次。
+    /// 消息按 AutoReturn 归还一次，调用之后不要再读写它。
+    /// </summary>
+    public static void Broadcast<T>(IEnumerable<Session> sessions, T message) where T : IMessage
+    {
+        using var lease = ListPool<Session>.Rent(out var targets);
+
+        foreach (var session in sessions)
+        {
+            if (session is not { IsDisposed: false })
+            {
+                continue;
+            }
+
+            if (session._networkTarget != NetworkTarget.Outer)
+            {
+                throw new ArgumentException("Session.Broadcast only supports outer sessions.", nameof(sessions));
+            }
+
+            targets.Add(session);
+        }
+
+        if (targets.Count == 0)
+        {
+            if (message.AutoReturn)
+            {
+                message.Dispose();
+            }
+
+            return;
+        }
+        
+        var packStream = OuterPacketParser.Pack(targets[0].Scene, 0, typeof(T), message);
+        packStream.Retain(targets.Count - 1);
+
+        foreach (var session in targets)
+        {
+            try
+            {
+                session.Send(packStream);
+            }
+            catch
+            {
+                // 广播时某个连接发不出去是正常情况，不记日志，也不能影响其他连接。它那一份引用不在这里归还：
+            }
+        }
+    }
+
     /// <summary>
     /// 发送一个已经打好的包；流的所有权交给通道。
     /// </summary>

@@ -27,6 +27,33 @@ namespace Fantasy.Stream
         public UInt128 PeerId { get; private set; }
         
         public bool IsRented { get; set; }
+
+        /// <summary>
+        /// 还有多少个持有者没有归还。租出时为 1；广播把同一个流交给多个通道时按通道数增加，
+        /// </summary>
+        internal int ReferenceCount => _referenceCount;
+        private int _referenceCount;
+
+        /// <summary>
+        /// 增加 count 个持有者。只有还持有引用的一方可以调用，并且要在把流交出去之前调用。
+        /// </summary>
+        internal void Retain(int count)
+        {
+            _referenceCount += count;
+        }
+
+        /// <summary>
+        /// 归还一个引用，返回是否已经没有持有者。
+        /// </summary>
+        internal bool Release()
+        {
+            return --_referenceCount <= 0;
+        }
+
+        internal void ResetReference()
+        {
+            _referenceCount = 1;
+        }
         
         public OpCodeIdStruct OpCodeIdStruct { get; private set; }
 

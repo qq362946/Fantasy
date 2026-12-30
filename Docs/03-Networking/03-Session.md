@@ -60,18 +60,12 @@ public sealed class C2G_LoginRequestHandler : MessageRPC<C2G_LoginRequest, G2C_L
 }
 ```
 
-同一个消息对象要发给多个 Session（广播）时，用 `Create(false)` 关掉自动归还，发完自己 `Dispose()`：
+同一条消息要发给多个 Session（广播）时，用 `Session.Broadcast`：消息只序列化一次，发完按 `AutoReturn` 归还一次。
 
 ```csharp
-var message = G2C_Kick.Create(false);
-try
-{
-    foreach (var session in sessions) session.Send(message);
-}
-finally
-{
-    message.Dispose(); // 忘了不会出错，只是不回对象池；Dispose 之后不要再发送它
-}
+// 在这些 Session 所属的 Scene 线程调用；已断开的 Session 自动跳过，某个连接发送失败不影响其他连接。
+// 只支持外网 Session；同一个 Session 在集合里出现几次就会收到几次。
+Session.Broadcast(sessions, G2C_Kick.Create());
 ```
 
 要给某个玩家推送，就要先拿到他的 Session：登录时把 Session 记到你自己的管理组件里（比如挂在 Gate Scene 上的玩家表），在下面的断线处理里移除。已经进入 Map 的玩家，用漫游的 `Terminus.SendToClient` 推送，见 [漫游与传送](06-Roaming.md)。

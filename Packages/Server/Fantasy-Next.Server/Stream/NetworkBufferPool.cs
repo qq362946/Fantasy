@@ -33,6 +33,7 @@ public static class NetworkBufferPool
 
         instance.Source = source;
         instance.IsRented = true;
+        instance.ResetReference();
         instance.Seek(seekOffset, SeekOrigin.Begin);
         return instance;
     }
@@ -42,7 +43,7 @@ public static class NetworkBufferPool
     /// </summary>
     public static void Return(NetworkPackStream item)
     {
-        if (item == null || !item.IsRented)
+        if (item == null || !item.IsRented || !item.Release())
         {
             return;
         }

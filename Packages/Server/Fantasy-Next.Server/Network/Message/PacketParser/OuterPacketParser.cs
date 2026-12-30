@@ -131,12 +131,20 @@ internal sealed class OuterPacketParser(Scene scene) : IMessageParser
     /// <exception cref="Exception"></exception>
     public NetworkPackStream Pack(ref uint rpcId, ref UInt128 peerId, Type messageType, IMessage message)
     {
+        return Pack(_scene, rpcId, messageType, message);
+    }
+
+    /// <summary>
+    /// 不依赖具体连接的外网打包：外网帧对所有外网通道都一样，广播时只需要打一次。
+    /// </summary>
+    internal static NetworkPackStream Pack(Scene scene, uint rpcId, Type messageType, IMessage message)
+    {
         var opCode = message.OpCode();
         var packStream = NetworkBufferPool.Rent(NetworkStreamSource.Pack, Packet.OuterPacketHeadLength);
 
         try
         {
-            _scene.ProtoBufSerialize.Serialize(messageType, message, packStream);
+            scene.ProtoBufSerialize.Serialize(messageType, message, packStream);
 
             var memoryStreamLength = (int)packStream.Position;
             var packetBodyCount = memoryStreamLength - Packet.OuterPacketHeadLength;
