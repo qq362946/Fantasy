@@ -149,7 +149,8 @@ namespace Fantasy.Network
                 }
             }
         
-            if (_socket.Connected)
+            // 地址解析失败时还没有创建 Socket。
+            if (_socket != null && _socket.Connected)
             {
                 try
                 {
@@ -161,7 +162,7 @@ namespace Fantasy.Network
                 }
             }
         
-            _socket.Dispose();
+            _socket?.Dispose();
 
             try
             {

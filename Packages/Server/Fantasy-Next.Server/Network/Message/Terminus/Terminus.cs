@@ -249,9 +249,10 @@ public sealed class Terminus : IEntity
         {
             var request = ResolveRouteRequest.Create();
             request.RoamingType = roamingType;
-            using var response = await Scene.PeerMessenger.Call(OwnerPeerId, request);
-
-            if (response is ResolveRouteResponse { ErrorCode: FrameworkErrorCode.Success } resolved && !IsDisposed)
+            var ownerPeerId = OwnerPeerId;
+            using var response = await Scene.PeerMessenger.Call(ownerPeerId, request);
+            
+            if (response is ResolveRouteResponse { ErrorCode: FrameworkErrorCode.Success } resolved && !IsDisposed && ownerPeerId == OwnerPeerId)
             {
                 peerId = Remember(roamingType, resolved.TerminusPeerId, resolved.Epoch);
             }
@@ -294,8 +295,14 @@ public sealed class Terminus : IEntity
     /// <summary>
     /// 源端通知：另一个 roamingType 的地址变了。
     /// </summary>
-    internal void OnRouteChanged(int roamingType, UInt128 peerId, uint epoch)
+    internal void OnRouteChanged(UInt128 ownerPeerId, int roamingType, UInt128 peerId, uint epoch)
     {
+        // 被接管之后，原归属迟到的通知不能再用：它的 Epoch 和新归属的不是同一个计数，比不了大小。
+        if (ownerPeerId != OwnerPeerId)
+        {
+            return;
+        }
+
         Remember(roamingType, peerId, epoch);
     }
 

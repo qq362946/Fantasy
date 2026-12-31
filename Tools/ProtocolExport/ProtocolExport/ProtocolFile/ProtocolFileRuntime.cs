@@ -149,6 +149,7 @@ public sealed partial class ProtocolFileRuntime
             // 处理 message 声明
             if (line.StartsWith("message"))
             {
+                EnsureClosed(lineNumber);
                 ParseMessageDeclaration(line, lineNumber);
                 continue;
             }
@@ -156,6 +157,7 @@ public sealed partial class ProtocolFileRuntime
             // 处理 enum 声明
             if (line.StartsWith("enum"))
             {
+                EnsureClosed(lineNumber);
                 ParseEnumDeclaration(line, lineNumber);
                 continue;
             }
@@ -165,10 +167,8 @@ public sealed partial class ProtocolFileRuntime
                 case ParserState.ParsingEnumHeader:
                 {
                     // 处理枚举头部
-                    if (line == "{")
-                    {
-                        _state = ParserState.ParsingEnumValues;
-                    }
+                    EnsureOpenBrace(line, lineNumber);
+                    _state = ParserState.ParsingEnumValues;
                     continue;
                 }
                 case ParserState.ParsingEnumValues:
@@ -194,10 +194,8 @@ public sealed partial class ProtocolFileRuntime
                 case ParserState.ParsingMessageHeader:
                 {
                     // 处理消息体
-                    if (line == "{")
-                    {
-                        _state = ParserState.ParsingFields;
-                    }
+                    EnsureOpenBrace(line, lineNumber);
+                    _state = ParserState.ParsingFields;
                     continue;
                 }
                 case ParserState.ParsingFields:
@@ -214,6 +212,12 @@ public sealed partial class ProtocolFileRuntime
                                 message.ErrorCodeIndex = CalculateErrorCodeIndex(message);
                             }
                         
+                            // 同一个文件里重名：字典自己抛的异常不带文件和行号，这里按校验器的格式报。
+                            if (messages.TryGetValue(message.Name, out var first))
+                            {
+                                throw new FormatException($"{_sourceFile}({message.SourceLineNumber}): Duplicate message name: {message.Name} (first defined at {first.SourceFile}({first.SourceLineNumber}))");
+                            }
+
                             messages.Add(message.Name, message);
                             _currentMessage = null;
                         }
@@ -229,8 +233,42 @@ public sealed partial class ProtocolFileRuntime
             }
         }
         
+        // 最后一个消息或枚举漏写了右括号。
+        EnsureClosed(lines.Length);
+
         result = new ParseResult(networkProtocol, messages, enums);
         return true;
+    }
+
+    /// <summary>
+    /// 开始新的消息或枚举（以及文件结束）之前，上一个必须已经用 '}' 结束；否则它会被悄悄丢掉，导出还显示成功。
+    /// </summary>
+    private void EnsureClosed(int lineNumber)
+    {
+        if (_state == ParserState.WaitingForMessage)
+        {
+            return;
+        }
+
+        var (kind, name, start) = _currentMessage != null
+            ? ("消息", _currentMessage.Name, _currentMessage.SourceLineNumber)
+            : ("枚举", _currentEnum?.Name, _currentEnum?.SourceLineNumber ?? 0);
+
+        throw new FormatException($"{_sourceFile}({lineNumber}): 上一个{kind} '{name}'（第 {start} 行）没有结束，缺少 '}}'。消息和枚举不能嵌套。");
+    }
+
+    /// <summary>
+    /// 声明的下一行必须是单独一行的 '{'，后面可以跟 // 注释。其他内容以前会被跳过，整个消息随之丢失。
+    /// </summary>
+    private void EnsureOpenBrace(string line, int lineNumber)
+    {
+        if (line == "{" || (line.StartsWith('{') && line[1..].TrimStart().StartsWith("//")))
+        {
+            return;
+        }
+
+        var name = _currentMessage?.Name ?? _currentEnum?.Name;
+        throw new FormatException($"{_sourceFile}({lineNumber}): '{name}' 的声明后面应该是单独一行的 '{{'，实际是: {line}");
     }
     
     private void ParseMessageDeclaration(string line, int lineNumber)

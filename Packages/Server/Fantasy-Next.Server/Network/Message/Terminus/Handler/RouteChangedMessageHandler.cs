@@ -11,7 +11,7 @@ internal sealed class RouteChangedMessageHandler : Peer<Terminus, RouteChangedMe
 {
     protected override async FTask Run(Terminus terminus, RouteChangedMessage message)
     {
-        terminus.OnRouteChanged(message.RoamingType, message.TerminusPeerId, message.Epoch);
+        terminus.OnRouteChanged(message.OwnerPeerId, message.RoamingType, message.TerminusPeerId, message.Epoch);
         await FTask.CompletedTask;
     }
 }

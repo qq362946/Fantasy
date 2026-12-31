@@ -45,7 +45,56 @@ namespace Fantasy
                 throw new ArgumentNullException(nameof(callback));
             }
             
+            if (_closed)
+            {
+                Forward(callback, state);
+                return;
+            }
+
             _queue.Enqueue((callback, state));
+
+            // Socket 回调在线程池线程上 Post，可能和主线程的 Close 同时发生：入队后再看一次，已经关闭就把队列转走，不能留在里面。
+            if (_closed)
+            {
+                Drain();
+            }
+        }
+
+        // 关闭后接手回调的上下文（Client.Start 之前主线程原来的那个，通常是 Unity 的）；为 null 时用 .NET 默认的线程池。
+        private volatile System.Threading.SynchronizationContext _fallback;
+        private volatile bool _closed;
+
+        /// <summary>
+        /// 关闭：之后不会再有人调用 Update，所以把队列里剩下的、以及以后再 Post 进来的回调都转交给 fallback。
+        /// Client.Start 之后主线程上所有的 await（包括和 Fantasy 无关的 Task.Delay、下载等）都记住了这个上下文，不转交的话它们永远不会继续。
+        /// </summary>
+        internal void Close(System.Threading.SynchronizationContext fallback)
+        {
+            _fallback = fallback;
+            _closed = true;
+            Drain();
+        }
+
+        private void Drain()
+        {
+            while (_queue.TryDequeue(out var work))
+            {
+                Forward(work.Callback, work.State);
+            }
+        }
+
+        private void Forward(SendOrPostCallback callback, object state)
+        {
+            var fallback = _fallback;
+
+            if (fallback != null)
+            {
+                fallback.Post(callback, state);
+            }
+            else
+            {
+                base.Post(callback, state);
+            }
         }
         
         public void Post(Action action)

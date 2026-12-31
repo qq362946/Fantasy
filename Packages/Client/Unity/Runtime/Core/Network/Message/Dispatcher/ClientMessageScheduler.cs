@@ -69,7 +69,17 @@ namespace Fantasy.Network.Message
                             throw new MessageSchedulerException($"RPC callback not found (RpcId: {packStream.RpcId}, ProtocolCode: {packStream.ProtocolCode}).");
                         }
 
-                        callback.SetResult(aResponse);
+                        try
+                        {
+                            callback.SetResult(aResponse);
+                        }
+                        catch (System.Exception e)
+                        {
+                            // 这是业务层 await Call 之后的代码抛出的异常（FTask.Coroutine 会重抛），不是收包出错：
+                            // 只记日志，不能让它走到 Session.OnReceive 的兜底把连接断开。
+                            Log.Error(e);
+                        }
+
                         return;
                     }
                     finally

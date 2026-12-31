@@ -9,6 +9,12 @@ public sealed class OpCode(string name, uint value)
 
     [JsonPropertyName("value"), JsonRequired]
     public uint Value { get; set; } = value;
+
+    /// <summary>
+    /// Outer 响应里自动加的 ErrorCode 字段的 ProtoBuf 编号。第一次导出时定下来，之后不再变；不是 Outer 响应时为 0，不写进文件。
+    /// </summary>
+    [JsonPropertyName("errorCode"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int ErrorCode { get; set; }
 }
 
 /// <summary>

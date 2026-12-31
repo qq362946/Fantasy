@@ -38,7 +38,7 @@ using Fantasy.Network;
 using Fantasy.Network.Message;
 using LightProto;
 
-#pragma warning disable CS8618, CS8625
+#pragma warning disable CS8618, CS8625, CS8669
 // ReSharper disable InconsistentNaming
 namespace Fantasy
 {

@@ -11,7 +11,7 @@ public static class Host
     /// <summary>
     /// Fantasy版本
     /// </summary>
-    public const string VERSION = "Fantasy Next 1.0.5";
+    public const string VERSION = "Fantasy Next 1.0.7";
     
     /// <summary>
     /// Host 的Task
@@ -192,7 +192,11 @@ public static class Host
         }
     }
 
-    public static async Task CloseAsync()
+    // 可能在某个 Scene 的线程上被调用（例如 GM 消息的处理器）：关闭流程会销毁这个 Scene 并关掉它的上下文，
+    // 留在上面执行的话 await 之后的后半段就没有地方跑了（Run 也就永远不返回），所以统一放到线程池里执行。
+    public static Task CloseAsync() => Task.Run(CloseCoreAsync);
+
+    private static async Task CloseCoreAsync()
     {
         Exception failure = null;
 

@@ -130,13 +130,27 @@ public sealed class PeerMessenger(Scene scene)
         for (var i = targets.Count - 1; i > 0; i--)
         {
             var peerId = targets[i];
+            
+            if (!scene.TryGetPeerSession(ref peerId, out var peerSession))
+            {
+                continue;
+            }
+
             var copy = NetworkBufferPool.Rent(NetworkStreamSource.Pack, bytes);
             RoamingPacket.SetPeerId(copy, peerId);
-            scene.GetPeerSession(ref peerId).Send(copy);
+            peerSession.Send(copy);
         }
 
         var first = targets[0];
-        scene.GetPeerSession(ref first).Send(packStream);
+
+        if (scene.TryGetPeerSession(ref first, out var firstSession))
+        {
+            firstSession.Send(packStream);
+        }
+        else
+        {
+            packStream.Return();
+        }
     }
 
     #region Roaming

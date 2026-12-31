@@ -371,10 +371,8 @@ public sealed class TimerScheduler(Scene scene)
             return false;
         }
         
-        if (_timeId.TryGetValue(timerAction.StartTime + timerAction.TriggerTime, out var timerIds))
-        {
-            timerIds.Remove(timerId);
-        }
+        // 这个到期时间下没有定时器了就连键一起删掉：否则空记录要留到那个时间真的到期才清，长定时器反复重置时会越积越多。
+        _timeId.RemoveValue(timerAction.StartTime + timerAction.TriggerTime, timerId);
 
         // 泛型重载用的池化事件对象：定时器被移除后不会再触发，在这里归还。
         if (timerAction.Callback?.Target is ITimerEvent timerEvent)

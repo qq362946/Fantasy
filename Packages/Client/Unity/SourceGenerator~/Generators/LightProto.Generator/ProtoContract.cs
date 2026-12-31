@@ -201,8 +201,9 @@ class ProtoContract
     )
     {
         var members = new List<ProtoMember>();
-        var semanticModel = compilation.GetSemanticModel(typeDeclaration.SyntaxTree);
-        var emitter = new ExpressionEmitter(semanticModel);
+        // partial 类的成员可能写在别的文件里：语义模型必须取自这段代码自己所在的文件，不能用类的第一个声明所在的文件，
+        // 否则 Roslyn 抛 "Syntax node is not within syntax tree"。
+        string Emit(ExpressionSyntax syntax) => new ExpressionEmitter(compilation.GetSemanticModel(syntax.SyntaxTree)).Emit(syntax);
         foreach (var member in targetType.GetMembers())
         {
             if (member.IsStatic)
@@ -304,7 +305,7 @@ class ProtoContract
                     .FirstOrDefault();
                 memberDeclarationSyntax = propertyDeclarationSyntax;
                 var initializerSyntax = propertyDeclarationSyntax?.Initializer?.Value;
-                initializer = initializerSyntax is null ? null : emitter.Emit(initializerSyntax);
+                initializer = initializerSyntax is null ? null : Emit(initializerSyntax);
                 nullableAnnotation = property.NullableAnnotation;
                 memberType = property.Type;
                 isReadOnly = property.IsReadOnly;
@@ -330,7 +331,7 @@ class ProtoContract
 
                 memberDeclarationSyntax = fieldDeclarationSyntax;
                 var initializerSyntax = fieldDeclarationSyntax?.Declaration.Variables.FirstOrDefault()?.Initializer?.Value;
-                initializer = initializerSyntax is null ? null : emitter.Emit(initializerSyntax);
+                initializer = initializerSyntax is null ? null : Emit(initializerSyntax);
                 nullableAnnotation = field.NullableAnnotation;
                 memberType = field.Type;
                 isReadOnly = field.IsReadOnly;

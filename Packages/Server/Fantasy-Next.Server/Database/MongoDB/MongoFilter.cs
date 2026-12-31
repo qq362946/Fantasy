@@ -286,7 +286,7 @@ public static class MongoFilter
             case float v: return (double)v;
             case double v: return v;
             case decimal v: return v;
-            case DateTime v: return new BsonDateTime(v.ToUniversalTime());
+            case DateTime v: return new BsonDateTime(BsonUtils.ToUniversalTime(v));
             case UInt128 v: return new BsonBinaryData(EntityBson.ToBytes(v));
             case Int128 v: return new BsonBinaryData(EntityBson.ToBytes((UInt128)v));
             case byte[] v: return new BsonBinaryData(v);

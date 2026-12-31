@@ -63,8 +63,11 @@ public sealed class EntitySystemGenerator : IIncrementalGenerator
             return null;
         }
 
-        // partial 类的每个声明都会走到这里，只让第一个声明产生结果。
-        if (symbol.DeclaringSyntaxReferences[0] is var first && (first.SyntaxTree != node.SyntaxTree || first.Span != node.Span))
+        // partial 类的每个带基类列表的声明都会走到这里（没写基类列表的声明进不来），只让其中第一个产生结果。
+        // 不能拿所有声明里的第一个来比：它可能正好没写基类列表，那样就没有任何声明产生结果，实体不会被登记。
+        var first = symbol.DeclaringSyntaxReferences.First(static reference => reference.GetSyntax() is ClassDeclarationSyntax { BaseList: not null });
+
+        if (first.SyntaxTree != node.SyntaxTree || first.Span != node.Span)
         {
             return null;
         }

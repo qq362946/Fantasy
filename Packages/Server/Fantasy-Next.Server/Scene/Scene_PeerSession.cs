@@ -63,6 +63,23 @@ public sealed partial class Scene
     }
 
     /// <summary>
+    /// 群发用：目标 Scene 已经不在目录里（下线后被服务发现删掉）时返回 false，调用方跳过它，继续发给其他目标。
+    /// </summary>
+    internal bool TryGetPeerSession(ref UInt128 peerId, out PeerSession peerSession)
+    {
+        try
+        {
+            peerSession = GetPeerSession(ref peerId);
+            return true;
+        }
+        catch (KeyNotFoundException)
+        {
+            peerSession = null;
+            return false;
+        }
+    }
+
+    /// <summary>
     /// 本进程其他 Scene（或自己）直投过来的入站通道，相当于内网监听接受的连接。只在本 Scene 线程上访问。
     /// </summary>
     private HashSet<LocalPeerChannel> _localChannels;

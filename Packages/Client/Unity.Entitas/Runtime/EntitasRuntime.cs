@@ -12,7 +12,7 @@ namespace Fantasy
     /// </summary>
     public sealed class EntitasRuntime : MonoBehaviour
     {
-        public const string VERSION = "Fantasy.Next.Unity.Entitas 1.0.0";
+        public const string VERSION = "Fantasy.Next.Unity.Entitas 1.0.1";
 
         private static EntitasRuntime _instance;
         // 面板（Editor 程序集）也读它。遍历期间被销毁的 Scene 位置是 null。

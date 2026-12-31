@@ -21,6 +21,9 @@ public sealed class OpCodeCacheRuntime
     private readonly Dictionary<uint, string> _existingCodeOwners = [];
     private readonly Dictionary<string, uint> _assignedCodes = [];
     private readonly Dictionary<uint, string> _assignedOwners = [];
+    // Outer 响应的 ErrorCode 字段编号：和 OpCode 一样，定下来之后每次导出都沿用，否则给响应加字段会把它挤到别的编号，新旧版本对不上。
+    private readonly Dictionary<string, int> _existingErrorCodes = [];
+    private readonly Dictionary<string, int> _assignedErrorCodes = [];
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -63,13 +66,47 @@ public sealed class OpCodeCacheRuntime
         {
             _existingCodes.Add(opCode.Name, opCode.Value);
             _existingCodeOwners.Add(opCode.Value, opCode.Name);
+
+            if (opCode.ErrorCode > 0)
+            {
+                _existingErrorCodes.Add(opCode.Name, opCode.ErrorCode);
+            }
         }
+    }
+
+    /// <summary>
+    /// 固定 Outer 响应的 ErrorCode 编号：以前导出过就沿用当时的编号，否则记下这次算出来的。
+    /// </summary>
+    private void PinErrorCode(MessageDefinition message)
+    {
+        // Inner 用 MemoryPack 按声明顺序序列化，ErrorCode 固定在最前面，没有编号。
+        if (_protocolScope != ProtocolScope.Outer || message.ErrorCodeIndex <= 0)
+        {
+            return;
+        }
+
+        if (_existingErrorCodes.TryGetValue(message.Name, out var pinned))
+        {
+            var clash = message.Fields.FirstOrDefault(field => string.IsNullOrEmpty(field.CustomTextLine) && field.FieldNumber == pinned);
+
+            if (clash != null)
+            {
+                throw new InvalidOperationException(
+                    $"消息 '{message.Name}' 的字段 '{clash.Name}'（第 {clash.SourceLineNumber} 行）使用的编号 {pinned} 已经是 ErrorCode 的编号，请给 '{clash.Name}' 换一个编号。" +
+                    "ErrorCode 的编号在第一次导出时确定并记在 Outer.Cache 里，改动它会让新旧版本的客户端和服务器对不上。");
+            }
+
+            message.ErrorCodeIndex = pinned;
+        }
+
+        _assignedErrorCodes[message.Name] = message.ErrorCodeIndex;
     }
 
     public OpCodeField Generate(MessageDefinition message)
     {
         var opCodeField = new OpCodeField(message.Name);
-        
+        PinErrorCode(message);
+
         if (_existingCodes.TryGetValue(message.Name, out var existingCode))
         {
             opCodeField.Code = existingCode;
@@ -111,7 +148,7 @@ public sealed class OpCodeCacheRuntime
         var opCodeCache = new List<OpCode>();
         foreach (var kv in _assignedCodes)
         {
-            opCodeCache.Add(new OpCode(kv.Key, kv.Value));
+            opCodeCache.Add(new OpCode(kv.Key, kv.Value) { ErrorCode = _assignedErrorCodes.GetValueOrDefault(kv.Key) });
         }
 
         await File.WriteAllTextAsync(_opCodeCacheFile, JsonSerializer.Serialize(opCodeCache, JsonOptions),

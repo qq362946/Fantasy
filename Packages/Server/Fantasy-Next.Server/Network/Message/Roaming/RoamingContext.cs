@@ -111,6 +111,14 @@ public sealed class RoamingContext : IEntity
 
             // 损坏的路由：丢掉它，按新路由重新打开。
             _routes.Remove(roamingType);
+
+            // 这次改去别的 Scene：原 Scene 上的 Terminus 可能还在（例如传送超时后它原样保留），
+            // 之后再没有路由指向它，不在这里通知的话它会永远留在那里，以后也传送不回去。
+            if (route.ScenePeerId != scenePeerId)
+            {
+                CloseAbandoned(Scene, route.ScenePeerId, RoamingId, PeerId).Coroutine();
+            }
+
             route.Return();
         }
 
@@ -210,6 +218,21 @@ public sealed class RoamingContext : IEntity
         }
 
         route.Return();
+    }
+
+    /// <summary>
+    /// 撤销一个已经没有路由指向的 Terminus，尽力而为：原 Scene 可能就是因为不在了路由才损坏的，失败时不需要做任何事。
+    /// </summary>
+    private static async FTask CloseAbandoned(Scene scene, UInt128 scenePeerId, long roamingId, UInt128 ownerPeerId)
+    {
+        try
+        {
+            await SendCloseRoute(scene, scenePeerId, roamingId, ownerPeerId);
+        }
+        catch
+        {
+            // 见上。
+        }
     }
 
     private static async FTask<uint> SendCloseRoute(Scene scene, UInt128 scenePeerId, long roamingId, UInt128 ownerPeerId)
@@ -410,6 +433,7 @@ public sealed class RoamingContext : IEntity
             message.RoamingType = roamingType;
             message.TerminusPeerId = peerId;
             message.Epoch = epoch;
+            message.OwnerPeerId = PeerId;
             Notify(Scene, other.ControlPeerId, message);
         }
     }

@@ -11,6 +11,9 @@ namespace Fantasy.Tasks
     {
         private bool _isDispose;
         private bool _isCancel;
+        // Cancel() 正在逐个执行回调。回调里调用 Dispose() 时不能马上放回缓存：会被立刻取走重用，而 Cancel() 还没执行完，
+        // 接着遍历和清空的就是新使用者登记的回调了。
+        private bool _isCancelling;
         private readonly HashSet<Action> _actions = new HashSet<Action>();
         /// <summary>
         /// 当前CancellationToken是否已经取消过了
@@ -63,6 +66,7 @@ namespace Fantasy.Tasks
             }
             
             _isCancel = true;
+            _isCancelling = true;
             
             foreach (var action in _actions)
             {
@@ -77,6 +81,13 @@ namespace Fantasy.Tasks
             }
             
             _actions.Clear();
+            _isCancelling = false;
+
+            // 回调里已经调过 Dispose()，留到现在才放回缓存。
+            if (_isDispose)
+            {
+                Recycle();
+            }
         }
         /// <summary>
         /// 销毁掉CancellationToken，会执行Cancel方法。
@@ -96,6 +107,17 @@ namespace Fantasy.Tasks
             
             _isDispose = true;
 
+            // 由 Cancel() 执行完以后放回。
+            if (_isCancelling)
+            {
+                return;
+            }
+
+            Recycle();
+        }
+
+        private void Recycle()
+        {
             if (Caches.Count > 2000)
             {
                 return;

@@ -80,7 +80,7 @@ public sealed partial class Session
                 Id = 0;
                 Sessions.Remove(id);
                 // 释放监听者引用的对象。
-                MessageListener.Clear();
+                MessageListener?.Clear();
                 FailHandshake(new ObjectDisposedException(nameof(Session), "握手完成前连接已断开。"));
                 RaiseDisconnected();
 
@@ -169,15 +169,20 @@ public sealed partial class Session
             }
             catch (Exception e)
             {
-                try
+                // 走到这里时可能已经在 Session 上下文上了：网络层在那里完成连接结果，FTask 不会切回 Client 上下文。
+                // 清理会关掉 Session 上下文，必须回到 Client 上下文再做，否则 await 之后的代码没有地方执行，调用方永远等不到结果。
+                context.Post(async () =>
                 {
-                    await session.DisposeOnClientAsync();
-                    taskCompletionSource.TrySetException(e);
-                }
-                catch (Exception cleanupException)
-                {
-                    taskCompletionSource.TrySetException(new AggregateException(e, cleanupException));
-                }
+                    try
+                    {
+                        await session.DisposeOnClientAsync();
+                        taskCompletionSource.TrySetException(e);
+                    }
+                    catch (Exception cleanupException)
+                    {
+                        taskCompletionSource.TrySetException(new AggregateException(e, cleanupException));
+                    }
+                });
             }
         });
         

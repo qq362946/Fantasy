@@ -308,7 +308,8 @@ public static class EntityBson
     public static byte[] ReadBytes(IBsonReader reader) => IsNull(reader) ? null : reader.ReadBytes();
 
     // Bson 的时间只精确到毫秒，读出来一律是 UTC。
-    public static void WriteDateTime(IBsonWriter writer, DateTime value) => writer.WriteDateTime(BsonUtils.ToMillisecondsSinceEpoch(value.ToUniversalTime()));
+    // 用驱动的 BsonUtils.ToUniversalTime：DateTime.MinValue / MaxValue 原样保留，不按本机时区偏移（否则东八区存 MaxValue 会少 8 小时）。
+    public static void WriteDateTime(IBsonWriter writer, DateTime value) => writer.WriteDateTime(BsonUtils.ToMillisecondsSinceEpoch(BsonUtils.ToUniversalTime(value)));
 
     public static DateTime ReadDateTime(IBsonReader reader) => BsonUtils.ToDateTimeFromMillisecondsSinceEpoch(reader.ReadDateTime());
 

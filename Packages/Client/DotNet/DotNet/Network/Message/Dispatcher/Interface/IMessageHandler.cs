@@ -54,7 +54,7 @@ public abstract class Message<T> : IMessageHandler where T : IMessage, new()
         finally
         {
             // Session.On 的监听者和处理器共用这一份消息，在处理器跑完之后通知。
-            session.MessageListener.Notify(messageObject);
+            session.MessageListener?.Notify(messageObject);
 
             if (messageObject.AutoReturn)
             {

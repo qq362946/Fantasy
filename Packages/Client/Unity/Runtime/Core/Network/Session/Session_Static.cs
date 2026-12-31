@@ -63,13 +63,20 @@ namespace Fantasy
     
         private void DisposeCore()
         {
+            // 下面的步骤会同步触发别的代码（网络层让等待中的 Connect 失败、Disconnected 回调里调用 Client.Close），
+            // 它们可能回头再来清理这个 Session：先标记已释放，重入时直接返回。
+            if (IsDisposed)
+            {
+                return;
+            }
+
+            Id = 0;
+
             if (_network != null)
             {
                 _network.Dispose();
                 _network = null;
             }
-            
-            Id = 0;
             
             if (_heartbeatTimerId != 0)
             {
@@ -78,7 +85,7 @@ namespace Fantasy
             }
             
             // 释放监听者引用的对象（通常是 UI）。
-            MessageListener.Clear();
+            MessageListener?.Clear();
             
             if (ProtoBufSerialize != null)
             {

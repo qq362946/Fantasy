@@ -55,7 +55,7 @@ namespace Fantasy.Tasks
         /// </summary>
         public void Complete(FTask task)
         {
-            var succeeded = true;
+            Exception error = null;
 
             try
             {
@@ -63,32 +63,41 @@ namespace Fantasy.Tasks
             }
             catch (Exception e)
             {
-                // 只保留第一个异常：WaitAll 要等所有任务结束后才抛出，WaitAny 只有全部失败时才抛出。
-                _exception ??= e;
-                succeeded = false;
+                error = e;
             }
 
             FTask result = null;
             Exception exception = null;
 
-            if (_any && succeeded && _task != null)
+            // 各个任务可能在不同的线程上完成（每个 Session 有自己的线程，没有同步上下文的调用方在线程池上继续），
+            // 计数和下面几个字段必须在锁里读写，否则会少减，调用方永远等不到结果。
+            lock (this)
             {
-                // WaitAny：第一个成功的任务，调用方可以继续了。
-                result = _task;
-                _task = null;
-            }
-
-            if (--_remaining <= 0)
-            {
-                if (_task != null)
+                // 只保留第一个异常：WaitAll 要等所有任务结束后才抛出，WaitAny 只有全部失败时才抛出。
+                if (error != null)
                 {
+                    _exception ??= error;
+                }
+
+                if (_any && error == null && _task != null)
+                {
+                    // WaitAny：第一个成功的任务，调用方可以继续了。
                     result = _task;
-                    exception = _exception;
                     _task = null;
                 }
 
-                _exception = null;
-                ObjectPool<FTaskWaitAllSource>.Return(this);
+                if (--_remaining <= 0)
+                {
+                    if (_task != null)
+                    {
+                        result = _task;
+                        exception = _exception;
+                        _task = null;
+                    }
+
+                    _exception = null;
+                    ObjectPool<FTaskWaitAllSource>.Return(this);
+                }
             }
 
             if (result == null)
@@ -96,7 +105,7 @@ namespace Fantasy.Tasks
                 return;
             }
 
-            // 完成调用方的任务必须是最后一步，之后不能再碰 this：
+            // 完成调用方的任务必须是最后一步，而且要在锁外，之后不能再碰 this：
             // SetResult 会同步执行续体，续体里可能完成本次等待剩下的任务（重入本方法并把本对象归还），
             // 也可能立刻再调用 WaitAll / WaitAny 并租到本对象。
             if (exception != null)

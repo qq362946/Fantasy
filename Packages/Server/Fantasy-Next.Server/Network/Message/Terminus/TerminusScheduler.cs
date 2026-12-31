@@ -128,6 +128,12 @@ public sealed class TerminusScheduler(Scene scene) : IAssemblyLifecycle
 
         if (_terminals.TryGetValue(roamingId, out var terminus))
         {
+            // 还在创建（OnCreate 没跑完）或还在接收传送：既不能当成建好的返回，也不能接管，让调用方稍后重试。
+            if (!terminus.IsReported)
+            {
+                return (FrameworkErrorCode.ErrRoamingNotReady, null);
+            }
+
             if (terminus.OwnerPeerId == ownerPeerId)
             {
                 // 同一个归属重复 OpenRoute 是幂等的。
@@ -147,7 +153,18 @@ public sealed class TerminusScheduler(Scene scene) : IAssemblyLifecycle
         {
             terminus = new Terminus(scene, roamingId, roamingType, ownerPeerId);
             _terminals.Add(roamingId, terminus);
-            await Lifecycle(roamingType).OnCreate(terminus, args);
+
+            try
+            {
+                await Lifecycle(roamingType).OnCreate(terminus, args);
+            }
+            catch (Exception e)
+            {
+                // 创建失败不能留下空壳：否则下一次 OpenRoute 会把它当成建好的直接返回成功。
+                Log.Error(e);
+                Discard(terminus);
+                return (FrameworkErrorCode.ErrRoamingClosed, null);
+            }
         }
 
         // 业务层可能在事件里就把它销毁了。
@@ -212,18 +229,29 @@ public sealed class TerminusScheduler(Scene scene) : IAssemblyLifecycle
 
         _terminals.Add(roamingId, terminus);
 
-        if (carried != null)
+        try
         {
-            // 源端还不知道新地址，这里的绑定不需要和它交互，立即完成。
-            await terminus.BindEntity(carried, autoDisposeEntity);
+            if (carried != null)
+            {
+                // 源端还不知道新地址，这里的绑定不需要和它交互，立即完成。
+                await terminus.BindEntity(carried, autoDisposeEntity);
+            }
+
+            await Lifecycle(roamingType).OnTransferIn(terminus, payload);
+
+            // 业务层在 OnTransferIn 里重建并绑定了实体：执行它的 TransferIn 系统。
+            if (terminus.Entity is Fantasy.Entitas.Entity entity)
+            {
+                await scene.EntitySystemScheduler.TransferIn(entity);
+            }
         }
-
-        await Lifecycle(roamingType).OnTransferIn(terminus, payload);
-
-        // 业务层在 OnTransferIn 里重建并绑定了实体：执行它的 TransferIn 系统。
-        if (terminus.Entity is Fantasy.Entitas.Entity entity)
+        catch (Exception e)
         {
-            await scene.EntitySystemScheduler.TransferIn(entity);
+            // 接收失败不能留下空壳：否则这个 roamingId 以后再也传送不进来。源端收到错误码后按原样继续服务。
+            Log.Error(e);
+            Discard(terminus);
+            DisposeCarried(carried, carriedPeerId);
+            return FrameworkErrorCode.ErrRoamingMigrateFailed;
         }
 
         if (terminus.IsDisposed || terminus.IsDestroying)
@@ -244,6 +272,26 @@ public sealed class TerminusScheduler(Scene scene) : IAssemblyLifecycle
 
         terminus.IsReported = true;
         return FrameworkErrorCode.Success;
+    }
+
+    /// <summary>
+    /// 撤掉一个没有建成的 Terminus（OnCreate 或 OnTransferIn 抛了异常）。它没有成功创建过，所以不发 OnDispose。
+    /// </summary>
+    private void Discard(Terminus terminus)
+    {
+        if (terminus.IsDisposed || terminus.IsDestroying)
+        {
+            return;
+        }
+
+        terminus.IsDestroying = true;
+
+        if (_terminals.TryGetValue(terminus.RoamingId, out var current) && ReferenceEquals(current, terminus))
+        {
+            _terminals.Remove(terminus.RoamingId);
+        }
+
+        terminus.Destroy();
     }
 
     internal async FTask CloseRoute(long roamingId, UInt128 ownerPeerId)
@@ -281,6 +329,11 @@ public sealed class TerminusScheduler(Scene scene) : IAssemblyLifecycle
         try
         {
             await Lifecycle(terminus.RoamingType).OnDispose(terminus, reason);
+        }
+        catch (Exception e)
+        {
+            // 业务层收尾出错只记日志：Terminus 照常销毁、照常通知源端，也不能打断其他 Terminus 的关闭（关服时）。
+            Log.Error(e);
         }
         finally
         {

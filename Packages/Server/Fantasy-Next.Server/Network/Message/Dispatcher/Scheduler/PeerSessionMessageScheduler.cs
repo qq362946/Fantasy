@@ -40,6 +40,11 @@ public sealed class PeerSessionMessageScheduler(MessageDispatcher dispatcher, Pe
                 }
             }
         }
+        catch (Exception e)
+        {
+            // 响应唤醒的业务续体抛了异常：只记日志，这条连接是所有玩家共用的，不能因此关掉。
+            Log.Error(e);
+        }
         finally
         {
             packStream.Return();

@@ -50,7 +50,19 @@ internal static class RoamingBroadcast
         foreach (var (_, recipients) in gates)
         {
             var gate = recipients[0];
-            var peerSession = scene.GetPeerSession(ref gate);
+
+            if (!scene.TryGetPeerSession(ref gate, out var peerSession))
+            {
+                // 这个 Gate 已经下线：跳过它的包，其他 Gate 照常发。它排在最后时原包没人用，在这里归还。
+                remaining -= (recipients.Count + batchSize - 1) / batchSize;
+
+                if (remaining == 0)
+                {
+                    packStream.Return();
+                }
+
+                continue;
+            }
 
             for (var start = 0; start < recipients.Count; start += batchSize)
             {

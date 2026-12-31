@@ -60,30 +60,44 @@ namespace Fantasy
 
         public static void Close()
         {
-            if (Context == null)
+            // CloseAll 会同步执行 Disconnected 回调，回调里再调用 Close 时直接返回。
+            if (Context == null || _closing)
             {
                 return;
             }
 
-            var runtime = _runtime;
-            _runtime = null;
+            _closing = true;
 
-            Session.CloseAll();
-
-            if (System.Threading.SynchronizationContext.Current == Context)
+            try
             {
-                System.Threading.SynchronizationContext.SetSynchronizationContext(_previousContext);
+                Session.CloseAll();
             }
-
-            Context = null;
-            _previousContext = null;
-            TimerScheduler = null;
-
-            // OnDestroy 也会调用 Close，上面已经把 Context 置空，不会重入。
-            if (runtime != null)
+            finally
             {
-                UnityEngine.Object.Destroy(runtime.gameObject);
+                // 放在 finally 里：不管上面发生什么都要收尾，否则下次 Start 会报"已经在运行"，[Fantasy] 物体也留在场景里。
+                var runtime = _runtime;
+                _runtime = null;
+
+                if (System.Threading.SynchronizationContext.Current == Context)
+                {
+                    System.Threading.SynchronizationContext.SetSynchronizationContext(_previousContext);
+                }
+
+                // 把还没执行的回调、以及之后才到期的 await 交还给原来的上下文。
+                Context.Close(_previousContext);
+                Context = null;
+                _previousContext = null;
+                TimerScheduler = null;
+                _closing = false;
+
+                // OnDestroy 也会调用 Close，上面已经把 Context 置空，不会重入。
+                if (runtime != null)
+                {
+                    UnityEngine.Object.Destroy(runtime.gameObject);
+                }
             }
         }
+
+        private static bool _closing;
     }
 }

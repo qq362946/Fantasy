@@ -288,7 +288,7 @@ public sealed partial class Session : IDisposable
     /// </summary>
     public void On<T>(Action<Session, T> handler) where T : IMessage, new()
     {
-        MessageListener.Add(handler);
+        MessageListener?.Add(handler);
     }
 
     /// <summary>
@@ -296,7 +296,7 @@ public sealed partial class Session : IDisposable
     /// </summary>
     public void Off<T>(Action<Session, T> handler) where T : IMessage, new()
     {
-        MessageListener.Remove(handler);
+        MessageListener?.Remove(handler);
     }
 
     /// <summary>
@@ -379,7 +379,24 @@ public sealed partial class Session : IDisposable
     
     private static void FailCall(FTask<IResponse> task, CallerContext caller, Exception error)
     {
-        if (caller == null || ReferenceEquals(caller, CallerContext.Current))
+        if (caller == null)
+        {
+            // 调用方没有同步上下文：放到线程池上继续，理由见 ClientMessageScheduler 里响应的处理。
+            ThreadPool.UnsafeQueueUserWorkItem(static s =>
+            {
+                try
+                {
+                    s.Task.SetException(s.Error);
+                }
+                catch (Exception e)
+                {
+                    Log.Error(e);
+                }
+            }, (Task: task, Error: error), false);
+            return;
+        }
+
+        if (ReferenceEquals(caller, CallerContext.Current))
         {
             task.SetException(error);
             return;

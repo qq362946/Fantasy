@@ -279,6 +279,14 @@ internal sealed class KCPServerNetwork : IServerNetwork
             {
                 return;
             }
+            catch (SocketException ex) when (
+                ex.SocketErrorCode == SocketError.ConnectionReset ||
+                ex.SocketErrorCode == SocketError.NetworkReset)
+            {
+                // Windows 会把之前发出的包引来的 ICMP 错误（端口不可达、TTL 超时）报在接收上：
+                // 那只说明某一个包没送到，监听本身没有问题，继续收下一个包。
+                continue;
+            }
             catch (ObjectDisposedException)
             {
                 return;

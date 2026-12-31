@@ -430,6 +430,11 @@ internal sealed partial class RouteChangedMessage : IPeerMessage
     /// </summary>
     public uint Epoch { get; set; }
 
+    /// <summary>
+    /// 发出这条通知的 RoamingContext。Epoch 是每个上下文各自计数的，Terminus 只认当前归属发来的通知。
+    /// </summary>
+    public UInt128 OwnerPeerId { get; set; }
+
     public static RouteChangedMessage Create(bool autoReturn = true)
     {
         var message = ObjectPool<RouteChangedMessage>.Rent();
@@ -452,6 +457,7 @@ internal sealed partial class RouteChangedMessage : IPeerMessage
         RoamingType = 0;
         TerminusPeerId = 0;
         Epoch = 0;
+        OwnerPeerId = 0;
         AutoReturn = true;
         ObjectPool<RouteChangedMessage>.Return(this);
     }

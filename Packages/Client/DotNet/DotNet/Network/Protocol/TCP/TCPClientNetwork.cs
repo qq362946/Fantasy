@@ -128,7 +128,8 @@ internal sealed class TCPClientNetwork(Session session, SynchronizationContext c
             }
         }
         
-        if (_socket.Connected)
+        // 地址解析失败时还没有创建 Socket。
+        if (_socket != null && _socket.Connected)
         {
             try
             {
@@ -140,7 +141,7 @@ internal sealed class TCPClientNetwork(Session session, SynchronizationContext c
             }
         }
         
-        _socket.Dispose();
+        _socket?.Dispose();
 
         try
         {

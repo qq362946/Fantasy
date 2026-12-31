@@ -12,6 +12,11 @@ public sealed class InnerMessageScheduler(Scene scene, MessageDispatcher dispatc
         {
             Dispatch(session, packStream);
         }
+        catch (Exception e)
+        {
+            // 内网连接是所有玩家共用的：一条消息出错只丢这一条，不能让异常走到 Session 的兜底把连接关掉。
+            Log.Error(e);
+        }
         finally
         {
             packStream.Return();
@@ -37,10 +42,10 @@ public sealed class InnerMessageScheduler(Scene scene, MessageDispatcher dispatc
             case OpCodeType.PeerRoamingRequest:
             {
                 // 漫游单向消息和广播（rpcId 为 0）不回执，找不到目标时直接丢弃。
-                if (!DispatchToEntity(session, packStream) && opCodeId.Protocol != OpCodeType.PeerRoamingMessage && packStream.RpcId != 0)
+                var error = DispatchToEntity(session, packStream);
+                if (error != FrameworkErrorCode.Success && opCodeId.Protocol != OpCodeType.PeerRoamingMessage && packStream.RpcId != 0)
                 {
-                    dispatcher.SendFailPeerResponse(session, packStream.ProtocolCode,
-                        FrameworkErrorCode.ErrNotFoundPeer, packStream.RpcId);
+                    dispatcher.SendFailPeerResponse(session, packStream.ProtocolCode, error, packStream.RpcId);
                 }
 
                 return;
@@ -68,9 +73,9 @@ public sealed class InnerMessageScheduler(Scene scene, MessageDispatcher dispatc
     }
 
     /// <summary>
-    /// 把发给实体的消息交给处理器，由处理器委托完成反序列化。返回 false 表示目标实体不存在，怎么回执由调用方决定。
+    /// 把发给实体的消息交给处理器，由处理器委托完成反序列化。返回错误码：目标实体不存在或处理出错时怎么回执由调用方决定。
     /// </summary>
-    private bool DispatchToEntity(Session session, NetworkPackStream packStream)
+    private uint DispatchToEntity(Session session, NetworkPackStream packStream)
     {
         var opCode = packStream.ProtocolCode;
         Type messageType = null;
@@ -78,12 +83,12 @@ public sealed class InnerMessageScheduler(Scene scene, MessageDispatcher dispatc
         // 正常情况下只查处理器这一张表。没有处理器时才查类型：不认识的协议直接忽略。
         if (!dispatcher.TryGetPeerMessageHandler(opCode, out var handler) && !dispatcher.TryGetOpCodeType(opCode, out messageType))
         {
-            return true;
+            return FrameworkErrorCode.Success;
         }
 
         if (!scene.TryGetEntity(packStream.PeerId, out var entity))
         {
-            return false;
+            return FrameworkErrorCode.ErrNotFoundPeer;
         }
 
         if (handler == null)
@@ -92,8 +97,17 @@ public sealed class InnerMessageScheduler(Scene scene, MessageDispatcher dispatc
             throw dispatcher.UnhandledMessage(session, messageType);
         }
 
-        handler(session, entity, packStream.RpcId, packStream).Coroutine();
-        return true;
+        try
+        {
+            handler(session, entity, packStream.RpcId, packStream).Coroutine();
+            return FrameworkErrorCode.Success;
+        }
+        catch (Exception e)
+        {
+            // 包体反序列化失败，或处理器在第一个 await 之前抛异常：让请求方立刻收到失败，不用等超时。
+            Log.Error(e);
+            return FrameworkErrorCode.ErrRpcFail;
+        }
     }
 
     /// <summary>
@@ -107,10 +121,10 @@ public sealed class InnerMessageScheduler(Scene scene, MessageDispatcher dispatc
             case OpCodeType.OuterRoamingRequest:
             {
                 // 客户端的消息体是 ProtoBuf，Gate 没有动过它；处理器委托按协议号知道该用哪种反序列化。
-                if (!DispatchToEntity(session, packStream))
+                var error = DispatchToEntity(session, packStream);
+                if (error != FrameworkErrorCode.Success)
                 {
-                    dispatcher.SendFailRoamingResponse(session, packStream.ProtocolCode,
-                        FrameworkErrorCode.ErrNotFoundPeer, packStream.RpcId);
+                    dispatcher.SendFailRoamingResponse(session, packStream.ProtocolCode, error, packStream.RpcId);
                 }
 
                 return;

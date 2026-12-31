@@ -46,7 +46,17 @@ public sealed class OuterMessageScheduler(MessageDispatcher dispatcher) : INetwo
             return;
         }
 
-        switch (packStream.OpCodeIdStruct.Protocol)
+        var opCodeId = packStream.OpCodeIdStruct;
+        
+        // 客户端只能发外网协议：带内网标记的一律按恶意包处理，否则会被当成漫游消息转给目标 Scene 执行。
+        if (opCodeId.Scope != ProtocolScope.Outer)
+        {
+            var protocolCode = packStream.ProtocolCode;
+            packStream.Return();
+            throw new MessageSchedulerException($"Client sent an inner ProtocolCode: {protocolCode}.");
+        }
+
+        switch (opCodeId.Protocol)
         {
             case OpCodeType.OuterPingRequest:
             {
