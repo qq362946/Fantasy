@@ -31,7 +31,7 @@ namespace Fantasy
             }
             
             _mainThreadId = Environment.CurrentManagedThreadId;
-            // 创建上下文（构造时会替换当前线程的上下文，关闭时还原）
+            // 保留启动时的上下文，关闭后由它接收未完成的回调。
             _previousContext = System.Threading.SynchronizationContext.Current;
             Context = new SynchronizationContext();
             TimerScheduler = new TimerScheduler();
