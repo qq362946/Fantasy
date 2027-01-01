@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using UnityEngine;
+using ThreadContext = System.Threading.SynchronizationContext;
 
 [assembly: InternalsVisibleTo("Fantasy-Next.Unity.Editor")]
 
@@ -42,8 +43,19 @@ namespace Fantasy
 
         private void Update()
         {
-            _timerScheduler.Update();
-            _context.Update();
+            // 让本轮启动的异步操作（如 WebSocket 收包）继续回到 Fantasy 队列。
+            // 离开 Update 时恢复原上下文，否则 Unity 无法处理已投递到自己队列的任务。
+            var previous = ThreadContext.Current;
+            ThreadContext.SetSynchronizationContext(_context);
+            try
+            {
+                _timerScheduler.Update();
+                _context.Update();
+            }
+            finally
+            {
+                ThreadContext.SetSynchronizationContext(previous);
+            }
         }
     }
 }

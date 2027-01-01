@@ -319,7 +319,7 @@ namespace Fantasy.Network
         }
 
         // 浏览器的事件在 Unity 帧循环之外触发。和 TCP、KCP 一样，三个回调都只把事件投递到 context，
-        // 由 FantasyRuntime.Update 处理，这样消息处理器、await 之后的代码总在 Update 里执行。
+        // 由 FantasyRuntime.Update 在主线程处理。
         // 投递是先进先出的，打开、消息、关闭的顺序不会乱。
 
         internal void OnWebGLOpen()
@@ -406,7 +406,7 @@ namespace Fantasy.Network
 
         #endregion
 #else
-        #region ClientWebSocket 传输层（await 之后回到主线程的 Fantasy 同步上下文）
+        #region ClientWebSocket 传输层（连接和接收循环从 Fantasy 队列启动）
 
         private const int ReceiveBufferSize = 8192;
         /// <summary>

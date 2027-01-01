@@ -15,11 +15,6 @@ namespace Fantasy
         /// <summary>等待执行的回调数量（Inspector 显示用）。</summary>
         public int Count => _queue.Count;
 
-        public SynchronizationContext()
-        {
-            SetSynchronizationContext(this);
-        }
-
         public void Update()
         {
             // 只执行本帧开始时已经在队列里的回调：回调里再 Post 的留到下一帧，避免一直清不空卡住这一帧。
@@ -66,7 +61,7 @@ namespace Fantasy
 
         /// <summary>
         /// 关闭：之后不会再有人调用 Update，所以把队列里剩下的、以及以后再 Post 进来的回调都转交给 fallback。
-        /// Client.Start 之后主线程上所有的 await（包括和 Fantasy 无关的 Task.Delay、下载等）都记住了这个上下文，不转交的话它们永远不会继续。
+        /// 在 Fantasy 更新期间捕获此上下文的异步操作可能在关闭后才完成。
         /// </summary>
         internal void Close(System.Threading.SynchronizationContext fallback)
         {
